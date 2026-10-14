@@ -2010,6 +2010,9 @@ The `docs/` folder is the single source of truth for project knowledge. It is ke
 - `docs/guides/` — Step-by-step how-to guides, onboarding, local setup, deployment
 - `docs/explanations/` — Concept explanations, design rationale, background context
 
+**Dashboards** for the live site (described in `docs/guides/deployment.md` §10.8d):
+[Google Search Console](https://search.google.com/search-console/index?resource_id=sc-domain%3Abenedictthekkel.com) · [Bing Webmaster Tools](https://www.bing.com/webmasters/backlinks?siteUrl=https://benedictthekkel.com/) · [PostHog](https://us.posthog.com/project/637451/dashboard/2171207)
+
 Feature plans, ADRs, roadmaps and spike notes are **not files in `docs/`** — they are GitHub
 issues. See *Planning Rules* below.
 

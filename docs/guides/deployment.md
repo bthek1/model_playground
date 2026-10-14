@@ -667,6 +667,16 @@ run that reaches the diff, whether or not IndexNow is called or succeeds. If
 the step cannot get that far (no key, the old manifest unreachable), the
 deploy's undated sitemap stays live — no date is better than a wrong one.
 
+### 10.8d Dashboards
+
+Where to look once the site is live. All three need the operator's login.
+
+| Dashboard | What it answers |
+|---|---|
+| [Google Search Console](https://search.google.com/search-console/index?resource_id=sc-domain%3Abenedictthekkel.com) (Domain property `benedictthekkel.com`) | Which pages Google has indexed and why not the rest (**Pages**), the queries and clicks each page gets (**Performance**), and per-URL inspection. The coverage check in #70 reads it. |
+| [Bing Webmaster Tools](https://www.bing.com/webmasters/backlinks?siteUrl=https://benedictthekkel.com/) | Backlinks to the site, Bing's index, and what IndexNow submissions arrived (**IndexNow**). |
+| [PostHog — product analytics](https://us.posthog.com/project/637451/dashboard/2171207) | Anonymous page views, model loads and runs ([analytics.md](../explanations/analytics.md)). Only the shipped static build sends anything. |
+
 ### 10.9 How it is tested
 
 None of this can be exercised by deploying it — a wrong IAM condition, a

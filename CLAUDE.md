@@ -44,6 +44,7 @@ domain focus — see [`docs/explanations/webgpu-inference.md`](docs/explanations
 | **Building a task page (Select → Load → Run → Output)** | [`docs/standards/model-page-pattern.md`](docs/standards/model-page-pattern.md) |
 | **Visualizing a model & its structure (UI standard)** | [`docs/standards/model-visualization.md`](docs/standards/model-visualization.md) |
 | **The system panel (GPU/memory/CPU/storage readouts)** | [`docs/explanations/telemetry-panel.md`](docs/explanations/telemetry-panel.md) |
+| **Dashboards: is the live site indexed, linked, used?** | [Search Console](https://search.google.com/search-console/index?resource_id=sc-domain%3Abenedictthekkel.com) · [Bing Webmaster](https://www.bing.com/webmasters/backlinks?siteUrl=https://benedictthekkel.com/) · [PostHog](https://us.posthog.com/project/637451/dashboard/2171207) — described in [`docs/guides/deployment.md`](docs/guides/deployment.md) §10.8d |
 | **Product analytics (PostHog, anonymous, off by default)** | [`docs/explanations/analytics.md`](docs/explanations/analytics.md) |
 | **Legal: privacy notice, terms, model licences, third-party notices** | [`docs/explanations/legal.md`](docs/explanations/legal.md) |
 | **Driving a model page (SELECT→LOAD→RUN→OUTPUT)** | [`docs/standards/model-page-pattern.md`](docs/standards/model-page-pattern.md) |
