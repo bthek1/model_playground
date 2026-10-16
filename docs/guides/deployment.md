@@ -677,6 +677,18 @@ Where to look once the site is live. All three need the operator's login.
 | [Bing Webmaster Tools](https://www.bing.com/webmasters/backlinks?siteUrl=https://benedictthekkel.com/) | Backlinks to the site, Bing's index, and what IndexNow submissions arrived (**IndexNow**). |
 | [PostHog — product analytics](https://us.posthog.com/project/637451/dashboard/2171207) | Anonymous page views, model loads and runs ([analytics.md](../explanations/analytics.md)). Only the shipped static build sends anything. |
 
+**Reading Search Console's "Why pages aren't indexed".** The property is a
+*Domain* property, so it reports every host under `benedictthekkel.com`, not
+only the one this repo deploys. Before treating a row as a bug, check which
+host it names and when it was crawled:
+
+| Reason | What it means here | What to do |
+|---|---|---|
+| **Redirect error** | A bug only if the live redirect is wrong. `https://playground.benedictthekkel.com/` was listed (crawled 2026-10-12) for the relative `Location` that 12efccb fixed the same day, and a crawl from before a deploy keeps reporting the old behaviour until Google re-crawls. | `curl -s -o /dev/null -D - <url>` and check for one `301` with an absolute `Location` to a `200`. If it is correct, click **Validate fix**. |
+| …on `https://benedictthekkel.com/` | The apex is **not served by this repo**. The site stack owns only the `playground` names, and the apex currently 301s to `https://bthek1.github.io/bthek1_blog/` from a CloudFront distribution managed elsewhere. | Check it the same way. A fix belongs wherever the apex is configured, not in `infra/`. A redirect to `github.io` also means the apex itself is never indexed. |
+| **Discovered – currently not indexed** | Google knows the URL from the sitemap but has not crawled it yet. Normal for a new domain. 32 of 56 pages were in this state a week after the sitemap was submitted. | Nothing in the code. External links and **Request indexing** in URL Inspection on the important pages speed it up. |
+| **Crawled – currently not indexed** | Google fetched the page and chose not to index it. This is a quality judgement, not an error. | Inspect the URL and compare its static HTML's own text (`src/seo/copy/<route>.ts`, the note body) against its neighbours. A thin or near-duplicate page is the usual cause. |
+
 ### 10.9 How it is tested
 
 None of this can be exercised by deploying it — a wrong IAM condition, a
