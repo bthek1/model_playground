@@ -269,6 +269,10 @@ aws iam create-open-id-connect-provider \
 **3. The stacks.** They use a passphrase secrets provider. Neither stack holds a secret value today. If you
 add one, move to `awskms://` (about $1/month).
 
+**The two stacks have different passphrases since 2026-12-24.** `bootstrap` was reset after its passphrase was
+lost. The GitHub secret opens `site` only, so do not overwrite it with the `bootstrap` one. Pulumi reads
+only `PULUMI_CONFIG_PASSPHRASE` from the shell, and `just` does not load `.env`.
+
 ```bash
 export PULUMI_CONFIG_PASSPHRASE=...        # the same value goes to GitHub below
 just infra-install
@@ -284,7 +288,7 @@ just infra-bootstrap                       # prints deployRoleArn and previewRol
   if a release should wait for a click);
 - **repository variables** `AWS_DEPLOY_ROLE_ARN` and `AWS_PREVIEW_ROLE_ARN`, from the bootstrap outputs. A
   job's `if:` can only read repository-level ones. `deploy` and `preview` are skipped while they are unset;
-- a **repository secret** `PULUMI_CONFIG_PASSPHRASE`.
+- a **repository secret** `PULUMI_CONFIG_PASSPHRASE`, the passphrase of the `site` stack.
 
 ### 10.3 The first site deploy (locally)
 
