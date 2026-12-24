@@ -429,7 +429,7 @@ larger than the box it is shown in also supersamples at rest. Frame the *viewpor
 content — a canvas that carries its own border draws a second frame that pans away.
 
 Whichever pattern: the `AppLayout` sidebar/navbar stays untouched, overlays use the shadcn/ui
-Base UI primitives (remember: `render` prop, no `asChild`; `ref` is a plain prop — see CLAUDE.md),
+Base UI primitives (remember: `render` prop, no `asChild`; `ref` is a plain prop — see [`frontend.md`](frontend.md)),
 and heavy per-pixel drawing goes to `<canvas>`, heavy compute goes to the Web Worker.
 
 ---

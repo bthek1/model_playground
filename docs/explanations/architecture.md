@@ -3,9 +3,10 @@
 ## Overview
 
 **Model Playground** runs machine-learning models — LLMs, computer vision, and
-custom networks — **directly in the browser on the user's GPU via raw WebGPU**.
+custom networks — **directly in the browser on the user's GPU or CPU**.
 Inference never touches the server: weights are fetched to the client and all
-compute happens in WGSL shaders on the local device. Because the machine doing
+compute happens on the local device, in hand-written WGSL shaders or through
+Transformers.js / ONNX Runtime Web. Because the machine doing
 the work is the user's, a hideable **system panel** reports what that work costs
 — see `docs/explanations/telemetry-panel.md`, which is also where the limits of
 what a browser can measure are written down.
@@ -148,6 +149,11 @@ frontend/
 │   │   ├── useModelWorker.ts   The two state machines every task hook wraps
 │   │   ├── useTaskSlots.ts     Task hook → ModelPicker/ModelStatus props + the error split
 │   │   └── catalogue.ts        CatalogueEntry (every entry type extends it) + useCatalogueEntry
+│   ├── theory/            Discrete maths: graph walks and BFS (no model, no worker)
+│   ├── analytics/         Anonymous product analytics (off without a build key)
+│   ├── legal/             Data behind the privacy, terms and licence pages
+│   ├── seo/               Per-page titles, copy and head tags, shared with the build
+│   ├── notes/             Short write-ups, one chunk each
 │   ├── telemetry/         The system panel's samplers, ring buffer and 1 Hz loop
 │   │                        (load and capacity only — see telemetry-panel.md)
 │   ├── hooks/             Custom hooks encapsulating business logic

@@ -3,10 +3,14 @@
 How Claude Code (and any other agent) is fenced off in this repo, and why the fence is
 shaped the way it is.
 
+> **The rule in [`AGENTS.md`](../../AGENTS.md) is stricter than the permission config.** Agents
+> run no git write commands. They make the change and give the user the commands. The config
+> below still allows some local git verbs, so it is a second layer and not a licence to use them.
+
 The short version: **the git setup matters more than the permission config.** Commits and
 branches are cheap and reversible. The only operations that actually lose work are
 force-pushes, `reset --hard`, `clean -f`, and pushing to a shared branch. Fence those off
-and let the assistant do the rest without interruption.
+first.
 
 ---
 
@@ -90,7 +94,7 @@ Personal overrides go in `.claude/settings.local.json` (gitignored) or
 | List | Contains | Effect |
 |------|----------|--------|
 | `allow` | `Bash(*)`, plus the read-only and local git verbs spelled out, plus `gh issue close` | Runs without a prompt |
-| `ask` | `git push` / `rebase` / `merge`, `gh pr create\|merge`, `gh issue create\|edit`, `docker compose down`, `just down-v`, `just db-reset`, `rm -rf` | Prompts every time |
+| `ask` | `git push` / `rebase` / `merge`, `gh pr create\|merge`, `gh issue create\|edit`, `docker compose down`, `just down-v`, `just db-reset`, `just up-prod`, `just down-prod`, `just deploy`, `just prod-backup`, `docker compose -f docker-compose.prod.yml`, `rm -rf` | Prompts every time |
 | `deny` | `git push --force` / `-f`, `git reset --hard`, `git clean`, `git branch -D`, `git checkout .` | Blocked outright |
 
 Notes on the shape:
@@ -100,16 +104,16 @@ Notes on the shape:
   `allow` are redundant under `Bash(*)` — they are there so the intent survives if anyone
   later narrows the wildcard. If you want to try allow-list-only for a week, delete
   `Bash(*)` and add rules back as you notice yourself approving the same prompt repeatedly.
-- **Committing is unattended, pushing is not.** A commit on `develop` is recoverable; a push
-  is outward-facing. The assistant still commits because you asked it to — the permission only
-  removes the prompt.
+- **The config allows a commit without a prompt, but the rule is that you commit.** A commit on
+  `develop` is recoverable and a push is outward-facing, which is why only the push prompts.
+  `AGENTS.md` asks agents not to run either.
 - **`gh issue close` is the one remote verb in `allow`, and the asymmetry is the point.**
   `gh issue create` and `gh issue edit` write content on the user's behalf and stay in `ask`;
   closing writes none — it flips a flag that one click in the GitHub UI flips back. Gating it
   optimised against the wrong failure: the thing that actually goes wrong is finished work
   sitting open because nobody was there to approve a prompt.
-- **`git merge` prompts, and that prompt is the release gate.** Under this workflow the merge
-  the assistant reaches for is `develop` → `main`, which is the moment an issue's work becomes
+- **`git merge` prompts, and that prompt is the release gate.** Under this workflow the only
+  merge is `develop` → `main`, which is the moment an issue's work becomes
   what has shipped. It is confirmed every time, deliberately.
 - **Use the `prefix:*` form.** `Bash(git push:*)` is the syntax that has worked in every
   version. `*` matching any text (`Bash(git *)`) works in current builds, but `:*` is the
@@ -129,11 +133,12 @@ without the string `--force`, and `git commit -m "..." --no-verify` doesn't pref
 `git commit --no-verify` rule. Rules stop accidents, not a determined command line — which
 is exactly why §1 (branch protection, working on `develop`, the reflog) is the real
 protection and this section is the convenience layer. Prose rules for things a pattern cannot express are
-in the "Absolute Don'ts" of [`.github/copilot-instructions.md`](../../.github/copilot-instructions.md).
+in [`AGENTS.md`](../../AGENTS.md).
 
 ### Attribution
 
-Commits get a `Co-Authored-By: Claude …` trailer by default. To drop it, add
+Commits carry no AI attribution trailer. Claude Code adds `Co-Authored-By: Claude …` by
+default. To drop it, add
 `"includeCoAuthoredBy": false` to a settings file (or set `"attribution": { "commit": "" }`,
 the non-deprecated form).
 
@@ -152,8 +157,8 @@ the non-deprecated form).
 - **The working tree is shared, so commit by path.** Several assistant sessions and you
   may be working in the same `develop` checkout at once. One of them may have staged a
   deletion, and another may commit files mid-task. A bare `git commit` takes the whole index,
-  including someone else's staged work, so an assistant commits with an explicit pathspec
-  (`git commit -- <paths>`, which leaves other staged changes alone). It also checks
+  including someone else's staged work, so commit with an explicit pathspec
+  (`git commit -- <paths>`, which leaves other staged changes alone). Check
   `git status` and `git log -3` first, because HEAD may have moved underneath it. If a commit
   sweeps in foreign changes, `git reset --soft HEAD~1` and recommitting by path undoes it
   without disturbing their staging. It happened during #58.

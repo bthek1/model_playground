@@ -8,8 +8,9 @@
 
 
 Run machine-learning models — LLMs, computer vision, and custom networks —
-**directly in the browser on your GPU via raw WebGPU** (WGSL compute shaders, no
-ML framework). A decoupled monorepo:
+**directly in the browser on your own GPU or CPU**. Custom kernels run on raw WebGPU
+(WGSL compute shaders, no ML framework), and pretrained models run on Transformers.js
+and ONNX Runtime Web. A decoupled monorepo:
 
 - **`backend/`** — Django REST Framework API (Python 3.13, PostgreSQL, Celery).
   A **model registry**: serves the catalog and stores inference-run metadata.
@@ -63,8 +64,15 @@ WebGPU entirely.
 | [docs/guides/deployment.md](docs/guides/deployment.md) | **Putting it on the internet** — the single-origin/TLS requirement and why, compose stack, env vars, backups |
 | [docs/guides/onboarding.md](docs/guides/onboarding.md) | New developer orientation |
 | [docs/guides/ai-guardrails.md](docs/guides/ai-guardrails.md) | How AI assistants are fenced off: git guardrails first, `.claude/settings.json` second |
+| [docs/modules/](docs/modules/) | What each frontend module has settled: its rules, its traps and the measurements behind them |
+| [docs/standards/backend.md](docs/standards/backend.md) | Backend conventions |
+| [docs/standards/frontend.md](docs/standards/frontend.md) | Frontend conventions |
+| [docs/standards/documentation.md](docs/standards/documentation.md) | Where knowledge goes, writing style, and the plan template |
 | [docs/standards/api-contracts.md](docs/standards/api-contracts.md) | All API endpoints, request/response shapes |
 | [docs/explanations/auth-flow.md](docs/explanations/auth-flow.md) | JWT auth flow end to end |
+| [docs/explanations/analytics.md](docs/explanations/analytics.md) | Product analytics: anonymous, and off unless the build has a key |
+| [docs/explanations/legal.md](docs/explanations/legal.md) | Privacy notice, terms, model licences and third-party notices |
+| [docs/explanations/telemetry-panel.md](docs/explanations/telemetry-panel.md) | The system panel: what a browser can measure, and what it cannot |
 | [docs/guides/celery_setup.md](docs/guides/celery_setup.md) | Celery + Redis async task setup |
 | [docs/guides/adding-a-task-page.md](docs/guides/adding-a-task-page.md) | Turn a sidebar task into a working browser route, end to end |
 | [docs/standards/model-page-pattern.md](docs/standards/model-page-pattern.md) | The four-slot contract every task page implements: Select → Load → Run → Output |
@@ -72,14 +80,16 @@ WebGPU entirely.
 | [docs/guides/e2e-testing.md](docs/guides/e2e-testing.md) | Playwright end-to-end tests, including the `@slow` real-weights specs |
 | [docs/roadmaps/audio.md](docs/roadmaps/audio.md) | **The Audio category, task by task** — five shipped routes, the shared plumbing the other categories build on, and the sixth that was cut for size |
 | [docs/roadmaps/vision.md](docs/roadmaps/vision.md) | **The Computer Vision category, task by task** — thirteen shipped routes, what each one settled, and why the rest stay on a server |
-| [docs/roadmaps/graph.md](docs/roadmaps/graph.md) | **Graph ML, complete** — four routes with no checkpoint at all: the network is WGSL and is trained in the tab |
+| [docs/roadmaps/graph.md](docs/roadmaps/graph.md) | **Graph ML, complete** — three routes with no checkpoint at all: the network is WGSL and is trained in the tab |
 | [docs/roadmaps/multimodal.md](docs/roadmaps/multimodal.md) | **Multimodal, complete as scoped** — three vision-language routes over one engine, `q4f16`, streaming, video frames |
-| [docs/roadmaps/nlp.md](docs/roadmaps/nlp.md) | **The NLP category, task by task** — five shipped routes, and why encoders are free while decoders are a budget |
+| [docs/roadmaps/nlp.md](docs/roadmaps/nlp.md) | **The NLP category, task by task** — eleven shipped routes, and why encoders are free while decoders are a budget |
+| [docs/roadmaps/tabular.md](docs/roadmaps/tabular.md) | **Tabular, complete as scoped** — three routes, with models fitted in the tab on your own CSV |
+| [docs/roadmaps/rl.md](docs/roadmaps/rl.md) | **Reinforcement Learning, complete as scoped** — two routes that train on the CPU while you watch |
 | [docs/model-task-categories.md](docs/model-task-categories.md) | The Hugging Face task taxonomy, as the vocabulary for `ModelCard` categories |
 | [GitHub issues → `plan`](https://github.com/bthek1/model_playground/issues?q=is%3Aissue+label%3Aplan) | Phased feature plans and ADRs — open is active, closed is the record |
-| [GitHub issues → `roadmap`](https://github.com/bthek1/model_playground/issues?q=is%3Aissue+label%3Aroadmap) | Per-category research for the categories not yet built. A roadmap graduates to `docs/roadmaps/` once its first route ships — Audio, Computer Vision, Graph ML, Multimodal and NLP already have |
+| [GitHub issues → `roadmap`](https://github.com/bthek1/model_playground/issues?q=is%3Aissue+label%3Aroadmap) | Per-category research for the categories not yet built. A roadmap graduates to `docs/roadmaps/` once its first route ships — all seven categories with shipped routes already have |
 
-**AI assistants:** [CLAUDE.md](CLAUDE.md) (Claude Code) and [.github/copilot-instructions.md](.github/copilot-instructions.md) (GitHub Copilot) describe the project conventions for AI tooling. Keep both in sync when conventions change.
+**AI assistants:** [AGENTS.md](AGENTS.md) holds the rules for every coding agent. [CLAUDE.md](CLAUDE.md) only imports it.
 
 ---
 
@@ -129,6 +139,10 @@ Full detail, including backups and the `X-Forwarded-Proto` chain:
 │       ├── multimodal/ Vision-language models (three routes over one streaming engine)
 │       ├── text/     Pretrained NLP models (one generic worker, plus qa/ for the spans
 │       │              the pipeline does not return)
+│       ├── tabular/  Models fitted in the tab on the user's CSV
+│       ├── forecast/ Forecasting baselines and backtest (no model, no worker)
+│       ├── rl/       Reinforcement learning, trained in the tab on the CPU
+│       ├── theory/   Discrete maths: graph walks and BFS
 │       ├── model/    Shared task-page plumbing (backend probe, size guardrail, worker lifecycle)
 │       ├── components/
 │       │   ├── ui/       shadcn/ui components
@@ -142,10 +156,13 @@ Full detail, including backups and the `X-Forwarded-Proto` chain:
 │       ├── store/    Zustand global state slices
 │       └── types/    TypeScript types from API contracts
 ├── docs/             Project knowledge base
-│   ├── standards/    API contracts, page pattern, visualization
+│   ├── standards/    Conventions, API contracts, page pattern, visualization
+│   ├── modules/      Rules and findings for each frontend module
 │   ├── guides/       How-to guides (setup, adding a model, adding a task page, E2E)
 │   ├── roadmaps/     Per-category roadmaps for categories with shipped routes
 │   └── explanations/ Architecture, WebGPU inference, auth flow
+├── infra/            Pulumi: the static site and its CI identity
+├── AGENTS.md         Rules for AI coding agents
 └── docker-compose.yml
 ```
 
@@ -155,7 +172,7 @@ Full detail, including backups and the `X-Forwarded-Proto` chain:
 
 | Layer | Technology |
 |-------|-----------|
-| In-browser inference | Raw **WebGPU** + WGSL compute shaders (Web Worker) |
+| In-browser inference | Raw **WebGPU** + WGSL compute shaders, and Transformers.js / ONNX Runtime Web (Web Workers) |
 | Backend language | Python 3.13 |
 | Backend framework | Django 5 + Django REST Framework |
 | Auth | JWT (`djangorestframework-simplejwt`) |
@@ -173,7 +190,7 @@ Full detail, including backups and the `X-Forwarded-Proto` chain:
 | Global state | Zustand |
 | Testing (frontend) | Vitest + React Testing Library (unit) · Playwright (end-to-end) |
 | GPU types | @webgpu/types |
-| Charts | ECharts (lazy) + Recharts |
+| Charts | ECharts (lazy) |
 | Utilities | date-fns |
 | Container | Docker Compose |
 | Task runner | [just](https://github.com/casey/just) |

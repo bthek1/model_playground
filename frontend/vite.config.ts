@@ -52,8 +52,8 @@ export default defineConfig(({ mode }) => {
     build: {
       rolldownOptions: {
         // A dynamic `import()` of a module something else imports statically
-        // splits nothing, and Rolldown only warns (#66, CLAUDE.md frontend
-        // essentials) — a warning survives a green build indefinitely. With
+        // splits nothing, and Rolldown only warns (#66,
+        // docs/standards/frontend.md) — a warning survives a green build indefinitely. With
         // every route code-split, one of these quietly folds a route back
         // into a shared chunk, so it fails the build instead.
         onwarn(warning, defaultHandler) {

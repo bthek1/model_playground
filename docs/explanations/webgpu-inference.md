@@ -11,7 +11,7 @@ shaders. To add one see [`../guides/adding-a-model.md`](../guides/adding-a-model
 > activity detection (`audio/vad/`), on `onnxruntime-web` directly. Those also
 > target WebGPU (falling back to WASM), but through ONNX Runtime's providers
 > rather than the pipeline below. See
-> [`architecture.md`](architecture.md#frontend) and
+> [`architecture.md`](architecture.md#frontend-structure) and
 > [`../guides/adding-a-model.md`](../guides/adding-a-model.md) §8–§9. The two
 > runtimes never mix inside a module — see **Two runtimes on one page** below for
 > the single route where they appear together.

@@ -492,7 +492,7 @@ the structured-clone algorithm, which copies *own* properties and refuses
 anything else. A Transformers.js `Tensor` exposes `data` and `dims` as prototype
 getters over an internal ONNX Runtime tensor, so posting one throws
 `#<_Tensor> could not be cloned` — the vision engine therefore runs every result
-through `toCloneable` ([`vision/serialize.ts`](../../frontend/src/vision/serialize.ts))
+through `toCloneable` ([`model/serialize.ts`](../../frontend/src/model/serialize.ts))
 first. Note where this is invisible: the unit suite mocks the worker away, and a
 mocked E2E run never loads a model. If your task returns anything but plain
 objects and numbers, **only a real load will tell you**, so write the `@slow`

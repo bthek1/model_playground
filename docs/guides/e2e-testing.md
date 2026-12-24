@@ -152,6 +152,11 @@ just fe-e2e-text      # text classification by a known label, and the head-to-he
 just fe-e2e-qa        # extractive QA, pinned by a character range rather than a string
 just fe-e2e-zeroshot-text  # a known ranking, and a template proven to reach the model
 just fe-e2e-fillmask  # the same question through two tokenizers — the RoBERTa half is the test
+just fe-e2e-embed     # embeddings, pinned by a spread: a collapse passes a threshold
+just fe-e2e-translate # content words, then the reverse pair on the same page
+just fe-e2e-summarize # two assertions, with the latency logged and not asserted
+just fe-e2e-textgen   # greedy decoding run twice must be byte-identical
+just fe-e2e-rank      # the four retrieval stages must disagree, in a named direction
 ```
 
 ### A live microphone, with a known take

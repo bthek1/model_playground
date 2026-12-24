@@ -52,7 +52,7 @@ So this file is honest about a hard split. Sections 3.1 to 3.11 and 3.13 to 3.15
 are the pages that were built; section 3.12 is the list of tasks that stay on a
 server, with the reason for each — and the three carve-outs hiding inside it that
 turned out not to need one. **§3.12 keeps its number**: it is cited from a dozen
-source comments and from `CLAUDE.md`, so the Wave 3 pages were appended after it
+source comments and from `docs/modules/vision.md`, so the Wave 3 pages were appended after it
 rather than renumbering everything.
 
 Every model id below was checked against the Hugging Face API. Re-check before
@@ -129,7 +129,7 @@ should add a catalogue, a hook and a route, and nothing else.
 | [`draw.ts`](../../frontend/src/vision/draw.ts) | Canvas overlays: `drawBoxes`, `drawHeatmap`, `drawMasks`, `drawPixels`, `scaleDetections`, `colorForLabel`, `RAMP_CSS` |
 | [`types.ts`](../../frontend/src/vision/types.ts) | `VisionTask`, the `VisionModel` catalogue shape, the worker envelope |
 | [`engine.ts`](../../frontend/src/vision/engine.ts) | The pure message handler — one model live, warm-up before `ready`, unit-tested with a fake factory |
-| [`serialize.ts`](../../frontend/src/vision/serialize.ts) | `toCloneable` — flattens a result so `postMessage` will take it |
+| [`model/serialize.ts`](../../frontend/src/model/serialize.ts) | `toCloneable` — flattens a result so `postMessage` will take it |
 | [`vision.worker.ts`](../../frontend/src/vision/vision.worker.ts) | Thin wrapper: wires the engine to `self` and supplies the real Transformers.js factory |
 | [`samples.ts`](../../frontend/src/vision/samples.ts) | Bundled demo images, so a route works before the user picks a file |
 | [`useVisionPipeline`](../../frontend/src/hooks/useVisionPipeline.ts) | The hook every task hook wraps |
@@ -165,7 +165,7 @@ Failed to execute 'postMessage' on 'DedicatedWorkerGlobalScope':
 ```
 
 Depth estimation is the task that hits it (`{ predicted_depth: Tensor, … }`), and
-`toCloneable` in [`serialize.ts`](../../frontend/src/vision/serialize.ts) flattens
+`toCloneable` in [`model/serialize.ts`](../../frontend/src/model/serialize.ts) flattens
 every result before the engine posts it — duck-typed, so `engine.ts` still needs
 no runtime import. Note where this bug could and could not be seen: the unit
 suite mocks the worker away, and a mocked E2E run never loads a model, so **only

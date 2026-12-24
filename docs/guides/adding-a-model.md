@@ -5,7 +5,7 @@ There are two kinds of model here, and they take different routes:
 - **A custom kernel** — you write the maths yourself as a **WGSL compute shader**
   in `src/webgpu/`, plus a **registry entry** for its metadata. Sections 1–6 below.
 - **A pretrained model** — an off-the-shelf Hugging Face checkpoint run through
-  **Transformers.js / ONNX Runtime Web**. No kernel, no WGSL. [Section 7](#7-adding-a-pretrained-transformersjs-task).
+  **Transformers.js / ONNX Runtime Web**. No kernel, no WGSL. [Section 8](#8-adding-a-pretrained-transformersjs-task).
 
 Background: [`../explanations/webgpu-inference.md`](../explanations/webgpu-inference.md).
 

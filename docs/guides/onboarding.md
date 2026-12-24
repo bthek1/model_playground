@@ -12,6 +12,7 @@ Welcome to the project. This guide gives you everything you need to understand t
 ├── frontend/         React SPA (TypeScript, Vite)
 ├── docs/             Project knowledge base
 │   ├── standards/    API contracts, coding conventions
+│   ├── modules/      Rules and findings for each frontend module
 │   ├── guides/       How-to guides (setup, deployment)
 │   ├── roadmaps/     Per-category roadmaps for categories with shipped routes
 │   └── explanations/ Concept backgrounds, design rationale
@@ -36,7 +37,7 @@ Backend and frontend are **completely decoupled**. They communicate only via the
 - **Language / runtime:** Python 3.13, managed by [uv](https://github.com/astral-sh/uv)
 - **Framework:** Django 5 + Django REST Framework
 - **Auth:** JWT via `djangorestframework-simplejwt`
-- **Database:** PostgreSQL 16 (SQLite fallback in dev)
+- **Database:** PostgreSQL 16 (SQLite in tests)
 - **Settings:** Split by environment — `core/settings/base.py`, `dev.py`, `prod.py`, `test.py`
 - **Apps:** All domain apps live under `backend/apps/`
 
@@ -61,13 +62,12 @@ Key conventions:
 - **Testing:** Vitest + React Testing Library + MSW (`just fe-test`); Playwright end-to-end (`just fe-e2e`)
 - **Query keys:** Centralised in `src/api/queryKeys.ts`
 - **In-browser inference:** `src/webgpu/` (hand-written WGSL) and the per-modality folders
-  `src/audio/` and `src/vision/` (pretrained checkpoints on Transformers.js / ONNX Runtime
+  `src/audio/`, `src/vision/`, `src/multimodal/` and `src/text/` (pretrained checkpoints on Transformers.js / ONNX Runtime
   Web). Every task page follows the Select → Load → Run → Output contract in
   [`../standards/model-page-pattern.md`](../standards/model-page-pattern.md); the shared
   plumbing — backend probe, size guardrail, worker lifecycle — is `src/model/`, and a new
-  modality imports it rather than copying it. See [`../roadmaps/audio.md`](../roadmaps/audio.md)
-  for the category that is fully built and [`../roadmaps/vision.md`](../roadmaps/vision.md)
-  for the one being built now.
+  modality imports it rather than copying it. See [`../roadmaps/`](../roadmaps/)
+  for what each category shipped and [`../modules/`](../modules/) for each module's rules.
 
 Key conventions:
 - Functional components only — no class components
@@ -84,7 +84,7 @@ Key conventions:
 ### Adding a new backend endpoint
 
 1. Identify the domain app under `backend/apps/`, or create a new one
-2. Add model changes → run `python manage.py makemigrations`
+2. Add model changes → run `just be-makemigrations <app>`
 3. Add serializer in `serializers.py`, business logic in `services.py`, view in `views.py`
 4. Register the URL in `urls.py` and wire into `core/urls.py`
 5. Update `docs/standards/api-contracts.md` with the new endpoint
@@ -109,8 +109,9 @@ Any change to request/response shapes must be reflected in `docs/standards/api-c
   issue straight onto `develop` — there is no branch per issue, because the issues here are
   phased plans that touch the same files days apart and the per-issue branches ended up
   conflicting with each other rather than with `main`
-- **Finishing an issue means merging**: every phase ticked and the tests green, then
-  `git switch main && git merge --no-ff develop`, push, and close the issue
+- **An issue finishes on `develop`**: every phase ticked, the tests green and the commits on
+  `develop`, then close it. Merging is a separate release step:
+  `git switch main && git merge --no-ff develop`, then push
 - Branch names, for the times a branch *is* wanted (a throwaway spike, or work that must be
   reviewed as its own PR): `feat/<topic>`, `fix/<topic>`, `chore/<topic>`, branched from
   `develop` and merged back into it
@@ -145,7 +146,7 @@ just be-test
 cd backend && uv run pytest
 
 # Create new migrations
-just be-makemigrations
+just be-makemigrations <app>
 
 # Lint / format backend
 just be-lint

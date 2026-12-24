@@ -10,7 +10,7 @@
 // cache probe in `model/cache.ts` still runs — it makes the one click an
 // informed one ("Cached · no download") rather than replacing it.
 //
-// UI state only, per CLAUDE.md — no server data lives in Zustand.
+// UI state only, per docs/standards/frontend.md — no server data lives in Zustand.
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";

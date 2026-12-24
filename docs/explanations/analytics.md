@@ -72,7 +72,7 @@ table. Change an event or a property and the notice's wording in
 `src/analytics/client.ts` is the **only** module that imports `posthog-js`, and
 only `src/analytics/index.ts` reaches it — by dynamic `import()`, on idle, after
 the first call. One static import anywhere folds the SDK into the entry chunk
-(the `INEFFECTIVE_DYNAMIC_IMPORT` trap in `CLAUDE.md`). Calls made before it
+(the `INEFFECTIVE_DYNAMIC_IMPORT` trap in [`frontend.md`](../standards/frontend.md)). Calls made before it
 resolves are queued (capped at 100) and flushed in order. If the chunk is
 ad-blocked or the tab is offline, the facade drops the queue and stops trying —
 analytics must never be a way for a page to fail.
