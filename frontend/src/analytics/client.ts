@@ -1,6 +1,6 @@
 // The ONLY module that imports posthog-js (#60), and only ever by dynamic
 // `import()` from `./index.ts` — one static import anywhere else folds ~50 KB
-// gzip into the entry chunk (CLAUDE.md's INEFFECTIVE_DYNAMIC_IMPORT rule), and
+// gzip into the entry chunk (INEFFECTIVE_DYNAMIC_IMPORT in docs/standards/frontend.md), and
 // `conventions.test.ts` fails naming the file.
 //
 // The build is `module.slim.no-external`: the core SDK with no extensions and

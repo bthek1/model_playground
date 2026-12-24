@@ -37,7 +37,7 @@ function renderPage() {
 
 // By role, not by label: the RUN band is a `region` labelled "Source text" too,
 // so `getByLabelText` matches both the band and the field inside it (the trap
-// CLAUDE.md names for every route test).
+// docs/standards/frontend.md names for every route test).
 const box = () => screen.getByRole("textbox");
 const trigger = () => screen.getByRole("button", { name: /^translate$/i });
 

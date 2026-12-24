@@ -48,7 +48,8 @@ Exchange a valid refresh token for a new access token.
 **Response `200`:**
 ```json
 {
-  "access": "<new_jwt_access_token>"
+  "access": "<new_jwt_access_token>",
+  "refresh": "<new_jwt_refresh_token>"
 }
 ```
 
@@ -248,6 +249,52 @@ List the authenticated user's own inference runs (most recent first).
 **Auth:** Bearer token required
 
 **Response `200`:** Array of run objects (same shape as the `POST` response).
+
+---
+
+## Async tasks
+
+Example endpoints for Celery (see [`celery_setup.md`](../guides/celery_setup.md)). All three are
+public.
+
+### `POST /api/tasks/trigger/`
+
+Queue the example `process_data` task.
+
+**Auth:** Public
+
+**Request body:** any JSON object. It becomes the task payload.
+
+**Response `202`:** `{ "task_id": "<uuid>" }`
+
+### `GET /api/tasks/{task_id}/`
+
+Read a task's state.
+
+**Auth:** Public
+
+**Response `200`:**
+```json
+{
+  "task_id": "<uuid>",
+  "status": "SUCCESS",
+  "result": { "processed": true, "input": {}, "items_count": 0 },
+  "traceback": null
+}
+```
+
+`status` is a Celery state: `PENDING | STARTED | RETRY | SUCCESS | FAILURE | REVOKED`. An unknown id
+reads as `PENDING`. `result` is set only on success and `traceback` only on failure.
+
+### `POST /api/tasks/{task_id}/revoke/`
+
+Cancel a task.
+
+**Auth:** Public
+
+**Request body:** `{ "terminate": false }` (optional). `true` also stops a running task.
+
+**Response `200`:** `{ "task_id": "<uuid>", "revoked": true }`
 
 ---
 

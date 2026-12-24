@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 400" width="860" height="400" role="img" aria-labelledby="t" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+<title id="t">Task page layout</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#64748b"/></marker></defs>
+<rect width="860" height="400" rx="10" fill="#ffffff"/>
+<rect x="20" y="16" width="820" height="44" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+<text x="430.0" y="43.0" text-anchor="middle" font-size="14" fill="#1f2937" font-weight="600">Header: icon, title, one line on what it does and where it runs</text>
+<rect x="20" y="72" width="220" height="312" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="130.0" y="94" text-anchor="middle" font-size="14" fill="#1f2937" font-weight="600">Setup rail (about 20rem)</text>
+<rect x="252" y="72" width="588" height="312" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="546.0" y="94" text-anchor="middle" font-size="14" fill="#1f2937" font-weight="600">Workbench</text>
+<rect x="34" y="108" width="192" height="120" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+<text x="130.0" y="146.0" text-anchor="middle" font-size="14" fill="#1f2937" font-weight="600">1. MODEL</text>
+<text x="130.0" y="164.0" text-anchor="middle" font-size="12" fill="#4b5563">ModelPicker</text>
+<text x="130.0" y="182.0" text-anchor="middle" font-size="12" fill="#4b5563">one row per model</text>
+<text x="130.0" y="200.0" text-anchor="middle" font-size="12" fill="#4b5563">params, size, warning</text>
+<rect x="34" y="240" width="192" height="130" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="130.0" y="274.0" text-anchor="middle" font-size="14" fill="#1f2937" font-weight="600">2. LOAD</text>
+<text x="130.0" y="292.0" text-anchor="middle" font-size="12" fill="#4b5563">ModelStatus</text>
+<text x="130.0" y="310.0" text-anchor="middle" font-size="12" fill="#4b5563">idle: button</text>
+<text x="130.0" y="328.0" text-anchor="middle" font-size="12" fill="#4b5563">loading: bar, warm-up</text>
+<text x="130.0" y="346.0" text-anchor="middle" font-size="12" fill="#4b5563">ready: chip, error: retry</text>
+<rect x="266" y="108" width="274" height="150" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+<text x="403.0" y="161.0" text-anchor="middle" font-size="14" fill="#1f2937" font-weight="600">3. INPUT</text>
+<text x="403.0" y="179.0" text-anchor="middle" font-size="12" fill="#4b5563">InputPanel</text>
+<text x="403.0" y="197.0" text-anchor="middle" font-size="12" fill="#4b5563">the input surface, never gated</text>
+<text x="403.0" y="215.0" text-anchor="middle" font-size="12" fill="#4b5563">input errors show here</text>
+<rect x="266" y="270" width="274" height="100" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="403.0" y="307.0" text-anchor="middle" font-size="14" fill="#1f2937" font-weight="600">Transport row</text>
+<text x="403.0" y="325.0" text-anchor="middle" font-size="12" fill="#4b5563">GENERATE and its controls</text>
+<text x="403.0" y="343.0" text-anchor="middle" font-size="12" fill="#4b5563">gated on ready</text>
+<rect x="552" y="108" width="274" height="262" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+<text x="689.0" y="199.0" text-anchor="middle" font-size="14" fill="#1f2937" font-weight="600">4. OUTPUT</text>
+<text x="689.0" y="217.0" text-anchor="middle" font-size="12" fill="#4b5563">OutputPanel</text>
+<text x="689.0" y="235.0" text-anchor="middle" font-size="12" fill="#4b5563">empty: what a result looks like</text>
+<text x="689.0" y="253.0" text-anchor="middle" font-size="12" fill="#4b5563">running: skeleton</text>
+<text x="689.0" y="271.0" text-anchor="middle" font-size="12" fill="#4b5563">result: output and its actions</text>
+<text x="689.0" y="289.0" text-anchor="middle" font-size="12" fill="#4b5563">error: the message</text>
+</svg>

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 300" width="860" height="300" role="img" aria-labelledby="t" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+<title id="t">Request with silent token refresh</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#64748b"/></marker></defs>
+<rect width="860" height="300" rx="10" fill="#ffffff"/>
+<rect x="20" y="30" width="150" height="60" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+<text x="95.0" y="56.0" text-anchor="middle" font-size="14" fill="#1f2937" font-weight="600">API call</text>
+<text x="95.0" y="74.0" text-anchor="middle" font-size="12" fill="#4b5563">adds the access token</text>
+<rect x="250" y="30" width="150" height="60" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+<text x="325.0" y="56.0" text-anchor="middle" font-size="14" fill="#1f2937" font-weight="600">Django</text>
+<text x="325.0" y="74.0" text-anchor="middle" font-size="12" fill="#4b5563">checks the token</text>
+<rect x="480" y="30" width="150" height="60" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+<text x="555.0" y="56.0" text-anchor="middle" font-size="14" fill="#1f2937" font-weight="600">Response</text>
+<text x="555.0" y="74.0" text-anchor="middle" font-size="12" fill="#4b5563">200 and data</text>
+<polyline points="170,60 248,60" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#a)"/>
+<polyline points="400,60 478,60" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="439.0" y="52.0" text-anchor="middle" font-size="12" fill="#4b5563">valid</text>
+<rect x="250" y="150" width="150" height="60" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+<text x="325.0" y="176.0" text-anchor="middle" font-size="14" fill="#1f2937" font-weight="600">401 received</text>
+<text x="325.0" y="194.0" text-anchor="middle" font-size="12" fill="#4b5563">not yet retried?</text>
+<polyline points="325,90 325,148" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="335" y="124" text-anchor="start" font-size="12" fill="#4b5563">expired</text>
+<rect x="480" y="150" width="170" height="60" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="565.0" y="176.0" text-anchor="middle" font-size="14" fill="#1f2937" font-weight="600">POST refresh</text>
+<text x="565.0" y="194.0" text-anchor="middle" font-size="12" fill="#4b5563">/api/token/refresh/</text>
+<polyline points="400,180 478,180" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="439.0" y="172.0" text-anchor="middle" font-size="12" fill="#4b5563">yes</text>
+<rect x="690" y="30" width="150" height="60" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="765.0" y="56.0" text-anchor="middle" font-size="14" fill="#1f2937" font-weight="600">Retry once</text>
+<text x="765.0" y="74.0" text-anchor="middle" font-size="12" fill="#4b5563">new access token</text>
+<polyline points="650,170 765,170 765,92" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="705" y="162" text-anchor="middle" font-size="12" fill="#4b5563">ok</text>
+<polyline points="690,60 632,60" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="480" y="240" width="170" height="44" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
+<text x="565.0" y="267.0" text-anchor="middle" font-size="14" fill="#1f2937" font-weight="600">Clear both tokens</text>
+<polyline points="565,210 565,238" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="575" y="229" text-anchor="start" font-size="12" fill="#4b5563">failed</text>
+<rect x="250" y="240" width="150" height="44" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
+<text x="325.0" y="267.0" text-anchor="middle" font-size="14" fill="#1f2937" font-weight="600">Reject the call</text>
+<polyline points="480,262 402,262" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#a)"/>
+<polyline points="325,210 325,238" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="335" y="229" text-anchor="start" font-size="12" fill="#4b5563">no</text>
+</svg>

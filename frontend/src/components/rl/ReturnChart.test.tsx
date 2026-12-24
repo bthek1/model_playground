@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import type { EChartsOption } from "echarts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Assert the option object, never the pixels (CLAUDE.md): capture what the
+// Assert the option object, never the pixels (docs/modules/forecast.md): capture what the
 // lazy wrapper is handed, and echo token names so colours are comparable.
 const captured: EChartsOption[] = [];
 vi.mock("@/components/charts/EChart", () => ({

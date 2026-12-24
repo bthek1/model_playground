@@ -12,7 +12,6 @@ type Recorded = { type: string; name: string; inputs: Record<string, any> };
 const resources: Recorded[] = [];
 const calls: { token: string; inputs: Record<string, any> }[] = [];
 
-const ZONE_ID = "Z08957092MQHNE94LIHJK";
 const DOMAIN = "playground.benedictthekkel.com";
 const BUCKET = "model-playground-site-762233760445";
 
@@ -21,7 +20,6 @@ let stack: typeof import("./index");
 beforeAll(async () => {
   pulumi.runtime.setAllConfig({
     "site:domain": DOMAIN,
-    "site:zoneName": "benedictthekkel.com",
     "site:bucketName": BUCKET,
   });
   await pulumi.runtime.setMocks(
@@ -47,18 +45,11 @@ beforeAll(async () => {
         }
         if (args.type === "aws:cloudfront/distribution:Distribution") {
           state.domainName = "d111111abcdef8.cloudfront.net";
-          state.hostedZoneId = "Z2FDTNDATAQYW2";
-        }
-        if (args.type === "aws:route53/record:Record") {
-          state.fqdn = args.inputs.name;
         }
         return { id: `${args.name}-id`, state };
       },
       call(args) {
         calls.push({ token: args.token, inputs: args.inputs });
-        if (args.token === "aws:route53/getZone:getZone") {
-          return { ...args.inputs, zoneId: ZONE_ID, id: ZONE_ID };
-        }
         return args.inputs;
       },
     },
@@ -66,7 +57,7 @@ beforeAll(async () => {
     "production",
   );
   stack = await import("./index");
-  // The bucket policy and alias records wait on the distribution's outputs;
+  // The bucket policy waits on the distribution's outputs;
   // let those applies run so every resource is registered before asserting.
   await value(stack.distributionId);
   await new Promise((resolve) => setTimeout(resolve, 50));
@@ -257,7 +248,7 @@ describe("same-origin analytics: /ingest/* (#60)", () => {
   });
 });
 
-describe("certificate and DNS", () => {
+describe("certificate, and no DNS", () => {
   it("requests the certificate in us-east-1, tagged", () => {
     expect(one("aws:acm/certificate:Certificate")).toMatchObject({
       region: CERT_REGION,
@@ -270,25 +261,24 @@ describe("certificate and DNS", () => {
     );
   });
 
-  it("looks the zone up and never creates one", () => {
-    expect(ofType("aws:route53/zone:Zone")).toEqual([]);
-    const lookup = calls.find((c) => c.token === "aws:route53/getZone:getZone");
-    expect(lookup?.inputs).toMatchObject({
-      name: "benedictthekkel.com",
-      privateZone: false,
-    });
+  // DNS is on Cloudflare, kept by hand (#73). Once the Route 53 zone is
+  // deleted, any lookup or record here fails every deploy.
+  it("touches no Route 53 resource or lookup", () => {
+    expect(resources.filter((r) => r.type.startsWith("aws:route53/"))).toEqual([]);
+    expect(calls.filter((c) => c.token.startsWith("aws:route53/"))).toEqual([]);
   });
 
-  it("writes only playground records into the shared zone", () => {
-    const records = ofType("aws:route53/record:Record").map((r) => r.inputs);
-    expect(records.every((r) => r.zoneId === ZONE_ID)).toBe(true);
-    for (const r of records) {
-      expect(r.name.replace(/\.$/, "")).toMatch(
-        /^(playground\.benedictthekkel\.com|_[^.]+\.playground\.benedictthekkel\.com)$/,
-      );
-    }
-    const aliases = records.filter((r) => r.aliases);
-    expect(aliases.map((r) => r.type).sort()).toEqual(["A", "AAAA"]);
+  it("waits for issuance without naming a validation record", () => {
+    const v = one("aws:acm/certificateValidation:CertificateValidation");
+    expect(v.validationRecordFqdns).toBeUndefined();
+  });
+
+  it("exports the validation record Cloudflare must hold", async () => {
+    expect(await value(stack.certValidationRecord)).toEqual({
+      name: `_abc.${DOMAIN}.`,
+      type: "CNAME",
+      value: "_xyz.acm-validations.aws.",
+    });
   });
 });
 
