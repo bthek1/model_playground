@@ -44,6 +44,7 @@ domain focus — see [`docs/explanations/webgpu-inference.md`](docs/explanations
 | **Building a task page (Select → Load → Run → Output)** | [`docs/standards/model-page-pattern.md`](docs/standards/model-page-pattern.md) |
 | **Visualizing a model & its structure (UI standard)** | [`docs/standards/model-visualization.md`](docs/standards/model-visualization.md) |
 | **The system panel (GPU/memory/CPU/storage readouts)** | [`docs/explanations/telemetry-panel.md`](docs/explanations/telemetry-panel.md) |
+| **Dashboards: is the live site indexed, linked, used?** | [Search Console](https://search.google.com/search-console/index?resource_id=sc-domain%3Abenedictthekkel.com) · [Bing Webmaster](https://www.bing.com/webmasters/backlinks?siteUrl=https://benedictthekkel.com/) · [PostHog](https://us.posthog.com/project/637451/dashboard/2171207) — described in [`docs/guides/deployment.md`](docs/guides/deployment.md) §10.8d |
 | **Product analytics (PostHog, anonymous, off by default)** | [`docs/explanations/analytics.md`](docs/explanations/analytics.md) |
 | **Legal: privacy notice, terms, model licences, third-party notices** | [`docs/explanations/legal.md`](docs/explanations/legal.md) |
 | **Driving a model page (SELECT→LOAD→RUN→OUTPUT)** | [`docs/standards/model-page-pattern.md`](docs/standards/model-page-pattern.md) |
@@ -287,7 +288,12 @@ These mirror the "General Rules" and "Absolute Don'ts" in the Copilot instructio
   navigation and drops a served `noindex` on an indexable page. `vite preview`
   mirrors the edge (route→file, 404s) so the static E2E pass tests what ships.
   The Search Console TXT record at the zone apex is **hand-made, not Pulumi** —
-  deleting it un-verifies the property. See deployment.md §10.8c.
+  deleting it un-verifies the property. See deployment.md §10.8c. The property is
+  a **Domain** property, so its Pages report also lists the apex
+  `benedictthekkel.com`, which this repo does not serve (it 301s to the
+  `github.io` blog). Before fixing a "Redirect error", `curl` the live URL and
+  check the crawl date against the deploy. "Discovered/Crawled – currently not
+  indexed" are Google's decisions, not bugs (§10.8d).
 - **Every task page carries its own words, in the app *and* the static HTML (#71).**
   `src/seo/copy/<route>.ts` holds a `tagline` (the header's first sentence),
   2–4 `about` paragraphs and the `aliases` people search with; `src/seo/titles.ts`

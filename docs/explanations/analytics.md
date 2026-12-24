@@ -104,6 +104,8 @@ policies need no permission — so it lands with an ordinary `pulumi up`.
 
 ## 5. Setup (once), and the two keys
 
+The dashboard: [PostHog project 637451](https://us.posthog.com/project/637451/dashboard/2171207) (see also deployment.md §10.8d).
+
 | Key | Prefix | What it can do | Where it lives |
 |---|---|---|---|
 | Personal API key | `phx_` | Read and delete every project in the organisation | `POSTHOG_ALL_ACCESS` in your root `.env`, used **only** by `just posthog-setup` |
