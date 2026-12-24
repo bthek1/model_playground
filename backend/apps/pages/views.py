@@ -13,7 +13,6 @@ def health_check(request):  # noqa: ARG001 - DRF passes it positionally
 
 
 @api_view(["POST"])
-@permission_classes([AllowAny])
 def task_trigger(request):
     """Dispatch process_data task. Returns task_id."""
     payload = request.data if isinstance(request.data, dict) else {}
@@ -22,7 +21,6 @@ def task_trigger(request):
 
 
 @api_view(["GET"])
-@permission_classes([AllowAny])
 def task_status(request, task_id: str):  # noqa: ARG001 - DRF passes it positionally
     """Return current status and result for task_id."""
     result = AsyncResult(task_id)
@@ -40,7 +38,6 @@ def task_status(request, task_id: str):  # noqa: ARG001 - DRF passes it position
 
 
 @api_view(["POST"])
-@permission_classes([AllowAny])
 def task_revoke(request, task_id: str):
     """Revoke (and optionally terminate) a running task."""
     terminate = bool(request.data.get("terminate", False))

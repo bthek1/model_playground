@@ -12,20 +12,13 @@ just env-init        # or: cp .env.example .env
 ```
 
 There is **one** `.env`, in the project root. Django, Vite and every development service read it. Only
-`VITE_*` keys reach the browser. The defaults work without edits for
-`just up`. `just env` prints the file with its values masked. Production uses `.env.prod` instead (see [`deployment.md`](deployment.md)).
+`VITE_*` keys reach the browser. The defaults work without edits,
+both in Docker and on the host. `just env` prints the file with its values masked. Production uses `.env.prod` instead (see [`deployment.md`](deployment.md)).
 
 `backend/tests/test_env_config.py` and `frontend/src/__tests__/envExposure.test.ts` check this layout.
 
 > **Older checkout?** Before #61 there were two files, `backend/.env` and `frontend/.env`. Nothing reads
 > them now. Copy their values into the root `.env`, check that the app starts, then delete both by hand.
-
-**To run Django on the host** (`just dev` or `just be-dev`), use the ports that Compose publishes:
-
-```bash
-DATABASE_URL=postgres://appuser:apppassword@localhost:5436/appdb
-CELERY_BROKER_URL=redis://localhost:6381/0
-```
 
 ## 2. Start the stack
 

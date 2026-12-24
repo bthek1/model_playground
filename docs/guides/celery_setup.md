@@ -12,8 +12,12 @@ just celery-logs     # tail the Docker worker
 just flower          # monitoring UI on http://localhost:5555
 ```
 
-Redis is published on host port `6381`. Set `CELERY_BROKER_URL` to match when a worker or Django runs
-outside Docker, because the default is `redis://localhost:6379/0`.
+Redis is published on host port `6381`, and the development settings use it by default. Inside Docker,
+Compose sets `CELERY_BROKER_URL` to `redis://redis:6379/0`.
+
+**Do not set `CELERY_RESULT_BACKEND` in the environment.** Celery reads that variable before the Django
+setting. A worker then writes results to one store while the API reads another, and every task stays
+`PENDING`.
 
 ## Where things are
 
@@ -28,7 +32,7 @@ outside Docker, because the default is `redis://localhost:6379/0`.
 
 ## How a task runs
 
-1. The client posts to `/api/tasks/trigger/`. Django queues the task in Redis and returns `202` with a
+1. A signed-in client posts to `/api/tasks/trigger/`. Django queues the task in Redis and returns `202` with a
    `task_id`.
 2. A worker takes the task and writes its result to Postgres.
 3. The client polls `/api/tasks/<task_id>/` until the status is `SUCCESS`, `FAILURE` or `REVOKED`.

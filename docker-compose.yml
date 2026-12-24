@@ -32,12 +32,16 @@ services:
     ports:
       - "8006:8006"
     depends_on:
-      - db
+      db:
+        condition: service_started
+      redis:
+        condition: service_healthy
     env_file:
       - path: ./.env
         required: false
     environment:
       DATABASE_URL: postgres://appuser:apppassword@db:5432/appdb
+      CELERY_BROKER_URL: redis://redis:6379/0
 
   celery_worker:
     build: ./backend
@@ -55,7 +59,6 @@ services:
     environment:
       DATABASE_URL: postgres://appuser:apppassword@db:5432/appdb
       CELERY_BROKER_URL: redis://redis:6379/0
-      CELERY_RESULT_BACKEND: redis://redis:6379/0
 
   celery_beat:
     build: ./backend
@@ -71,7 +74,6 @@ services:
     environment:
       DATABASE_URL: postgres://appuser:apppassword@db:5432/appdb
       CELERY_BROKER_URL: redis://redis:6379/0
-      CELERY_RESULT_BACKEND: redis://redis:6379/0
 
   frontend:
     # The development image (Vite dev server, hot reload). The production image

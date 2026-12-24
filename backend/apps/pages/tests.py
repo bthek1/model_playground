@@ -1,6 +1,8 @@
 import pytest
 from celery import Celery
+from django.contrib.auth import get_user_model
 from django.urls import reverse
+from rest_framework.test import APIClient
 
 from apps.pages.tasks import add
 from core.celery import app as celery_app
@@ -112,6 +114,48 @@ class TestProcessDataTask:
             process_data.apply(args=[{"fail": True}], throw=True)
 
 
+@pytest.fixture
+def auth_client():
+    user = get_user_model().objects.create_user(
+        email="tasks@example.com", password="testpass123"
+    )
+    client = APIClient()
+    client.force_authenticate(user=user)
+    return client
+
+
+# ── Task endpoint permissions ──────────────────────────────────────────────────
+
+
+@pytest.mark.django_db
+class TestTaskEndpointsRequireSignIn:
+    """An anonymous caller must not queue, read or stop a task."""
+
+    @pytest.mark.parametrize(
+        ("method", "name", "kwargs"),
+        [
+            ("post", "task-trigger", {}),
+            ("get", "task-status", {"task_id": "some-id"}),
+            ("post", "task-revoke", {"task_id": "some-id"}),
+        ],
+    )
+    def test_anonymous_gets_401_and_nothing_happens(
+        self, client, mocker, method, name, kwargs
+    ):
+        delay = mocker.patch("apps.pages.views.process_data.delay")
+        delay.return_value.id = "queued"
+        async_result = mocker.patch("apps.pages.views.AsyncResult")
+        async_result.return_value.status = "PENDING"
+        async_result.return_value.successful.return_value = False
+        async_result.return_value.failed.return_value = False
+
+        response = getattr(client, method)(reverse(name, kwargs=kwargs))
+
+        assert response.status_code == 401
+        delay.assert_not_called()
+        async_result.assert_not_called()
+
+
 # ── Task trigger endpoint tests ────────────────────────────────────────────────
 
 
@@ -119,32 +163,30 @@ class TestProcessDataTask:
 class TestTaskTriggerEndpoint:
     """POST /api/tasks/trigger/ — mock .delay() so no task actually runs."""
 
-    def test_trigger_returns_202(self, client, mocker):
+    def test_trigger_returns_202(self, auth_client, mocker):
         mock_task = mocker.MagicMock()
         mock_task.id = "test-task-id-123"
         mocker.patch("apps.pages.views.process_data.delay", return_value=mock_task)
 
         url = reverse("task-trigger")
-        response = client.post(url, data={}, content_type="application/json")
+        response = auth_client.post(url, data={}, format="json")
         assert response.status_code == 202
 
-    def test_trigger_returns_task_id(self, client, mocker):
+    def test_trigger_returns_task_id(self, auth_client, mocker):
         mock_task = mocker.MagicMock()
         mock_task.id = "abc-def-456"
         mocker.patch("apps.pages.views.process_data.delay", return_value=mock_task)
 
         url = reverse("task-trigger")
-        response = client.post(
-            url, data={"demo": True}, content_type="application/json"
-        )
+        response = auth_client.post(url, data={"demo": True}, format="json")
         assert response.json()["task_id"] == "abc-def-456"
 
-    def test_trigger_passes_payload_to_task(self, client, mocker):
+    def test_trigger_passes_payload_to_task(self, auth_client, mocker):
         mock_delay = mocker.patch("apps.pages.views.process_data.delay")
         mock_delay.return_value.id = "xyz-789"
 
         url = reverse("task-trigger")
-        client.post(url, data={"foo": "bar"}, content_type="application/json")
+        auth_client.post(url, data={"foo": "bar"}, format="json")
         mock_delay.assert_called_once_with({"foo": "bar"})
 
 
@@ -155,7 +197,7 @@ class TestTaskTriggerEndpoint:
 class TestTaskStatusEndpoint:
     """GET /api/tasks/<task_id>/ — mock AsyncResult."""
 
-    def test_status_pending(self, client, mocker):
+    def test_status_pending(self, auth_client, mocker):
         mock_result = mocker.MagicMock()
         mock_result.status = "PENDING"
         mock_result.successful.return_value = False
@@ -164,7 +206,7 @@ class TestTaskStatusEndpoint:
         mocker.patch("apps.pages.views.AsyncResult", return_value=mock_result)
 
         url = reverse("task-status", kwargs={"task_id": "some-id"})
-        response = client.get(url)
+        response = auth_client.get(url)
         assert response.status_code == 200
         data = response.json()
         assert data["task_id"] == "some-id"
@@ -172,7 +214,7 @@ class TestTaskStatusEndpoint:
         assert data["result"] is None
         assert data["traceback"] is None
 
-    def test_status_success(self, client, mocker):
+    def test_status_success(self, auth_client, mocker):
         mock_result = mocker.MagicMock()
         mock_result.status = "SUCCESS"
         mock_result.successful.return_value = True
@@ -181,12 +223,12 @@ class TestTaskStatusEndpoint:
         mocker.patch("apps.pages.views.AsyncResult", return_value=mock_result)
 
         url = reverse("task-status", kwargs={"task_id": "done-id"})
-        response = client.get(url)
+        response = auth_client.get(url)
         data = response.json()
         assert data["status"] == "SUCCESS"
         assert data["result"] == {"processed": True}
 
-    def test_status_failure(self, client, mocker):
+    def test_status_failure(self, auth_client, mocker):
         mock_result = mocker.MagicMock()
         mock_result.status = "FAILURE"
         mock_result.successful.return_value = False
@@ -195,7 +237,7 @@ class TestTaskStatusEndpoint:
         mocker.patch("apps.pages.views.AsyncResult", return_value=mock_result)
 
         url = reverse("task-status", kwargs={"task_id": "fail-id"})
-        response = client.get(url)
+        response = auth_client.get(url)
         data = response.json()
         assert data["status"] == "FAILURE"
         assert data["traceback"] == "Traceback: RuntimeError"
@@ -209,31 +251,31 @@ class TestTaskStatusEndpoint:
 class TestTaskRevokeEndpoint:
     """POST /api/tasks/<task_id>/revoke/."""
 
-    def test_revoke_returns_revoked_true(self, client, mocker):
+    def test_revoke_returns_revoked_true(self, auth_client, mocker):
         mock_result = mocker.MagicMock()
         mocker.patch("apps.pages.views.AsyncResult", return_value=mock_result)
 
         url = reverse("task-revoke", kwargs={"task_id": "revoke-me"})
-        response = client.post(url, data={}, content_type="application/json")
+        response = auth_client.post(url, data={}, format="json")
         assert response.status_code == 200
         data = response.json()
         assert data["revoked"] is True
         assert data["task_id"] == "revoke-me"
 
-    def test_revoke_calls_revoke_with_terminate_false(self, client, mocker):
+    def test_revoke_calls_revoke_with_terminate_false(self, auth_client, mocker):
         mock_result = mocker.MagicMock()
         mocker.patch("apps.pages.views.AsyncResult", return_value=mock_result)
 
         url = reverse("task-revoke", kwargs={"task_id": "revoke-me"})
-        client.post(url, data={}, content_type="application/json")
+        auth_client.post(url, data={}, format="json")
         mock_result.revoke.assert_called_once_with(terminate=False)
 
-    def test_revoke_with_terminate_true(self, client, mocker):
+    def test_revoke_with_terminate_true(self, auth_client, mocker):
         mock_result = mocker.MagicMock()
         mocker.patch("apps.pages.views.AsyncResult", return_value=mock_result)
 
         url = reverse("task-revoke", kwargs={"task_id": "revoke-me"})
-        client.post(url, data={"terminate": True}, content_type="application/json")
+        auth_client.post(url, data={"terminate": True}, format="json")
         mock_result.revoke.assert_called_once_with(terminate=True)
 
 

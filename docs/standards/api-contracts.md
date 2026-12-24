@@ -254,14 +254,14 @@ List the authenticated user's own inference runs (most recent first).
 
 ## Async tasks
 
-Example endpoints for Celery (see [`celery_setup.md`](../guides/celery_setup.md)). All three are
-public.
+Example endpoints for Celery (see [`celery_setup.md`](../guides/celery_setup.md)). All three
+need a signed-in user.
 
 ### `POST /api/tasks/trigger/`
 
 Queue the example `process_data` task.
 
-**Auth:** Public
+**Auth:** Bearer token required
 
 **Request body:** any JSON object. It becomes the task payload.
 
@@ -271,7 +271,7 @@ Queue the example `process_data` task.
 
 Read a task's state.
 
-**Auth:** Public
+**Auth:** Bearer token required
 
 **Response `200`:**
 ```json
@@ -290,11 +290,13 @@ reads as `PENDING`. `result` is set only on success and `traceback` only on fail
 
 Cancel a task.
 
-**Auth:** Public
+**Auth:** Bearer token required
 
 **Request body:** `{ "terminate": false }` (optional). `true` also stops a running task.
 
 **Response `200`:** `{ "task_id": "<uuid>", "revoked": true }`
+
+**Errors (all three):** `401` — missing or invalid token
 
 ---
 

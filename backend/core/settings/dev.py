@@ -5,9 +5,12 @@ ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 
 DATABASES = {
     "default": env.db(
-        "DATABASE_URL", default="postgres://appuser:apppassword@localhost:5432/appdb"
+        "DATABASE_URL", default="postgres://appuser:apppassword@localhost:5436/appdb"
     ),
 }
+
+# The host ports docker-compose.yml publishes, here and in DATABASE_URL above.
+CELERY_BROKER_URL = env("CELERY_BROKER_URL", default="redis://localhost:6381/0")
 
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="noreply@example.com")

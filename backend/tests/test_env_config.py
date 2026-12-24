@@ -121,3 +121,30 @@ def test_every_prod_compose_call_passes_the_prod_env_file():
     prod_compose = "docker compose --env-file .env.prod -f docker-compose.prod.yml"
     assert f'prod_compose := "{prod_compose}"' in justfile
     assert justfile.count("{{ prod_compose }}") >= 8
+
+
+def test_dev_host_ports_match_the_ones_compose_publishes():
+    # Django on the host reaches Postgres and Redis through the published ports.
+    # A default that names the container port fails only on a fresh checkout.
+    compose = (REPO / "docker-compose.yml").read_text()
+    published = {
+        inner: outer for outer, inner in re.findall(r'"(\d+):(5432|6379)"', compose)
+    }
+    dev = (SETTINGS_DIR / "dev.py").read_text()
+    example = (REPO / ".env.example").read_text()
+    for name, text in {"dev.py": dev, ".env.example": example}.items():
+        assert f"@localhost:{published['5432']}/" in text, name
+        assert f"redis://localhost:{published['6379']}/" in text, name
+
+
+def test_every_dev_backend_service_uses_the_compose_broker():
+    compose = (REPO / "docker-compose.yml").read_text()
+    services = re.split(r"^  (?=\w+:$)", compose, flags=re.M)
+    backend = [s for s in services if "build: ./backend" in s]
+    assert len(backend) == 3
+    for service in backend:
+        name = service.split(":")[0]
+        assert "CELERY_BROKER_URL: redis://redis:6379/0" in service, name
+        # Celery reads this variable before the Django setting, so a worker would
+        # store results in Redis while the API reads them from Postgres.
+        assert "CELERY_RESULT_BACKEND:" not in service, name
