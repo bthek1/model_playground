@@ -326,7 +326,8 @@ The pieces, all in `infra/` (Pulumi, TypeScript) and `scripts/`:
 |-------|-------|------------|
 | State bucket | AWS CLI, below | an admin, once |
 | CI identity: deploy + preview roles | `infra/bootstrap` | an admin, once (`just infra-bootstrap`) |
-| Bucket, CloudFront, certificate, DNS | `infra/site` | CI on `main`; first time locally (`just infra-up`) |
+| Bucket, CloudFront, certificate | `infra/site` | CI on `main`; first time locally (`just infra-up`) |
+| DNS: the `playground` CNAME and the ACM validation CNAME | Cloudflare, by hand (§10.3) | an admin, once |
 | The files | `scripts/deploy-frontend.sh` | CI on `main`, after `pulumi up` |
 | Smoke test | `scripts/smoke-frontend.sh` | CI on `main`, last |
 
@@ -359,7 +360,7 @@ needed anywhere.
 
 **2. The GitHub OIDC provider.** It is an account-wide singleton that other
 projects' roles already trust, so `infra/bootstrap` **looks it up and never
-owns it** — the same rule as the Route 53 zone. It exists in this account. In
+owns it**. It exists in this account. In
 an account without one:
 
 ```bash
@@ -400,6 +401,30 @@ Run the first `pulumi up` by hand rather than leaving it to CI: validation and
 first propagation can outlast a patient job, and a half-created distribution is
 easier to watch from a terminal. After that, CI owns it.
 
+**DNS is on Cloudflare and out of band (#73).** The domain's nameservers moved
+from Route 53 to Cloudflare on 2026-12-24, and no stack reads or writes DNS.
+Two records in the Cloudflare zone serve this site, both **DNS only** (grey
+cloud, not proxied):
+
+| Name | Type | Target |
+|------|------|--------|
+| `playground` | CNAME | the distribution: `pulumi stack output cloudfrontDomain` |
+| `_<hash>.playground` | CNAME | ACM's validation target: `pulumi stack output certValidationRecord` |
+
+ACM renews the certificate against the same validation record, so it needs
+no attention while the certificate lives. On a first deploy, or if the
+certificate is ever replaced, `pulumi up` waits at `CertificateValidation`
+until the validation record exists. The stack output is not written until the
+update finishes, so read the record from ACM while it waits:
+
+```bash
+aws acm describe-certificate --region us-east-1 --certificate-arn <arn> \
+  --query 'Certificate.DomainValidationOptions[0].ResourceRecord'
+```
+
+Add it in Cloudflare and the wait ends. Add the `playground` CNAME once the
+distribution exists.
+
 ### 10.4 What CI does
 
 On every push to `develop`, `preview` assumes the **read-only** role and runs
@@ -427,8 +452,7 @@ distribution or an invalidation settles.
 ### 10.5 The trust model
 
 The repository is public, and the account holds other things — other
-certificates in us-east-1, another CloudFront site, and a shared zone whose
-apex and mail records belong to nobody in this repo. So:
+certificates in us-east-1 and another CloudFront site. So:
 
 - **Trust is the OIDC `sub` claim, exact-matched.** The deploy role trusts
   `repo:bthek1/model_playground:environment:production` — an *environment*,
@@ -437,12 +461,10 @@ apex and mail records belong to nobody in this repo. So:
   `repo:bthek1/model_playground:ref:refs/heads/develop`, which is why the
   `preview` job must not declare an `environment:` (that changes the subject).
   Never widen either to `repo:bthek1/model_playground:*`.
-- **Route 53 writes are scoped to one zone and to this site's names.**
-  `route53:ChangeResourceRecordSetsNormalizedRecordNames` allows only
-  `playground.benedictthekkel.com` and `_*.playground.benedictthekkel.com`
-  (the ACM validation record), in record types A, AAAA and CNAME. A bad
-  `pulumi up` cannot rewrite the apex or the mail records. The stack looks the
-  zone up with `getZone` and never creates, imports or deletes it.
+- **Neither role can touch DNS.** The records are on Cloudflare (§10.3), and
+  both roles have no Route 53 grant at all (#73), so a bad `pulumi up` cannot
+  rewrite the apex or the mail records. `policies.test.ts` fails on any
+  `route53:` action, and `site.test.ts` on any Route 53 resource or lookup.
 - **Where a resource cannot be named in advance, it is scoped by tag.** ACM
   certificate and CloudFront distribution ARNs are random, so deleting or
   updating one requires `project=model-playground`, which the site stack sets
@@ -517,8 +539,8 @@ tags `stale`.
 
 About **$0** for S3 and CloudFront inside the always-free tier — ~1 TB/month of
 CloudFront transfer, which is tens of thousands of visits at ~25 MB per cold
-visitor (model weights come from Hugging Face, not from here). The hosted zone
-($0.50/month) and the domain were already paid for; the ACM certificate is
+visitor (model weights come from Hugging Face, not from here). The domain was
+already paid for, and its DNS is on Cloudflare, outside this account; the ACM certificate is
 free. The only way this gets expensive is a traffic spike past the free tier —
 a CloudWatch billing alarm is the guard, if one is wanted.
 
@@ -629,8 +651,9 @@ newest route when one is added.
 
 **Search Console.** The **Domain** property `benedictthekkel.com` is verified
 with a TXT record (`google-site-verification=…`) at the zone apex, added by
-hand on 2026-10-12. It is **not** a Pulumi resource — the site stack only
-manages the `playground` names — so nothing will recreate it if it is
+hand on 2026-10-12 in Route 53 and carried over to Cloudflare when the zone
+moved (present there on 2026-12-24). It is **not** a Pulumi resource — no
+stack manages DNS — so nothing will recreate it if it is
 deleted, and deleting it un-verifies the property. Google re-checks it
 periodically. The sitemap was submitted the same day and processed with all
 49 pages. A new property shows "Couldn't fetch" with no *Last read* date until
@@ -701,9 +724,9 @@ and the `infra` CI job):
 | No `/api` request with the flag off | `frontend/src/__tests__/staticBuild.test.tsx` | the real route tree, MSW's request log, a stale token in storage |
 | …on every page, at the import | `frontend/src/__tests__/conventions.test.ts` | `VITE_BACKEND` read only in `features.ts`; every `src/api` importer on a named list with its gate; `useMe`, the redirects and the catalogue gated |
 | …in a real browser, on the built bundle | `frontend/e2e/specs/static-build.spec.ts` (`E2E_STATIC=1`) | the request log again, `/` → `/home`, a deep-link reload |
-| IAM documents | `infra/bootstrap/policies.test.ts` | exact `sub`, no `*:*`, Route 53 names/types, tag conditions, both stack configs agreeing |
+| IAM documents | `infra/bootstrap/policies.test.ts` | exact `sub`, no `*:*`, no `route53:` action, tag conditions, both stack configs agreeing |
 | IAM wiring | `infra/bootstrap/bootstrap.test.ts` (Pulumi mocks) | the OIDC provider looked up not created; each role gets its own document |
-| The site stack | `infra/site/site.test.ts` (Pulumi mocks) | public access blocked, one bucket-policy principal, `redirect-to-https`, no custom error responses, us-east-1 certificate, the zone never created, only `playground` records |
+| The site stack | `infra/site/site.test.ts` (Pulumi mocks) | public access blocked, one bucket-policy principal, `redirect-to-https`, no custom error responses, us-east-1 certificate, no Route 53 resource or lookup, the validation record exported for Cloudflare |
 | Deep links and redirects | `infra/site/spa-rewrite.test.ts` | the function's exact bytes; a listed route gets its own file, an app route the shell, anything else `/404.html`; every route in `routeTree.gen.ts` is in one of the two lists; `/`, a trailing slash and upper case 301 with an absolute `Location` and the query string kept; no route has a dot |
 | Real 404s | `infra/site/object-status.test.ts`, `infra/site/site.test.ts` | `x-amz-meta-status: 404` becomes the status and the header is dropped; only a 4xx is honoured; keyed on the object, never the URI; associated as viewer-response, inside the deploy role's function prefix |
 | SEO output (#63–#65) | `frontend/src/seo/*.test.ts`, `frontend/e2e/specs/seo.spec.ts` (`E2E_STATIC=1`) | the function's `ROUTES` equals `SITE_PAGES`; every page's head, canonical, JSON-LD and `<h1>`; every sitemap URL fetched with no JS; the head following a client-side navigation; an unknown path a 404 that still renders the not-found page, and its `noindex` gone after clicking through |

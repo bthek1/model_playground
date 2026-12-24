@@ -20,7 +20,6 @@ const names: Names = {
   stateBucket: "model-playground-pulumi-state-762233760445",
   siteBucket: "model-playground-site-762233760445",
   domain: "playground.benedictthekkel.com",
-  zoneId: "Z08957092MQHNE94LIHJK",
 };
 
 const list = (x: string | string[]) => (Array.isArray(x) ? x : [x]);
@@ -81,17 +80,9 @@ describe.each([
     expect(new Set(sids).size).toBe(sids.length);
   });
 
-  it("touches Route 53 only in this zone (or read-only listing)", () => {
-    for (const s of statements(policy)) {
-      if (!list(s.Action).some((a) => a.startsWith("route53:"))) continue;
-      for (const r of list(s.Resource)) {
-        expect([
-          "*",
-          "arn:aws:route53:::hostedzone/Z08957092MQHNE94LIHJK",
-          "arn:aws:route53:::change/*",
-        ]).toContain(r);
-      }
-    }
+  // DNS is on Cloudflare (#73); the Route 53 zone is being deleted.
+  it("grants no Route 53 action at all", () => {
+    expect(actions(policy).filter((a) => a.startsWith("route53:"))).toEqual([]);
   });
 });
 
@@ -102,23 +93,6 @@ describe("the deploy policy", () => {
     expect(found, id).toBeDefined();
     return found!;
   };
-
-  it("writes only the playground names — never the apex, mail or other subdomains", () => {
-    const s = sid("Route53WriteSiteRecords");
-    expect(s.Action).toBe("route53:ChangeResourceRecordSets");
-    expect(s.Resource).toBe("arn:aws:route53:::hostedzone/Z08957092MQHNE94LIHJK");
-    expect(s.Condition).toEqual({
-      "ForAllValues:StringLike": {
-        "route53:ChangeResourceRecordSetsNormalizedRecordNames": [
-          "playground.benedictthekkel.com",
-          "_*.playground.benedictthekkel.com",
-        ],
-      },
-      "ForAllValues:StringEquals": {
-        "route53:ChangeResourceRecordSetsRecordTypes": ["A", "AAAA", "CNAME"],
-      },
-    });
-  });
 
   it("can delete only certificates and distributions tagged as this project's", () => {
     for (const s of policy.Statement) {
@@ -186,8 +160,8 @@ describe("stack configs agree", () => {
   it("and the test's names are the committed ones", () => {
     expect(bootstrap["bootstrap:repo"]).toBe(names.repo);
     expect(bootstrap["bootstrap:stateBucket"]).toBe(names.stateBucket);
-    expect(bootstrap["bootstrap:zoneId"]).toBe(names.zoneId);
-    expect(site["site:zoneName"]).toBe("benedictthekkel.com");
+    expect(bootstrap).not.toHaveProperty("bootstrap:zoneId");
+    expect(site).not.toHaveProperty("site:zoneName");
   });
 
   it("no hostname has an underscore (ACM refuses them; no HTTPS, no WebGPU)", () => {

@@ -23,7 +23,6 @@ const names: Names = {
   stateBucket: "model-playground-pulumi-state-762233760445",
   siteBucket: "model-playground-site-762233760445",
   domain: "playground.benedictthekkel.com",
-  zoneId: "Z08957092MQHNE94LIHJK",
 };
 
 let stack: typeof import("./index");
@@ -34,7 +33,6 @@ beforeAll(async () => {
     "bootstrap:stateBucket": names.stateBucket,
     "bootstrap:siteBucket": names.siteBucket,
     "bootstrap:domain": names.domain,
-    "bootstrap:zoneId": names.zoneId,
   });
   await pulumi.runtime.setMocks(
     {

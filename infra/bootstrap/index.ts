@@ -7,8 +7,8 @@
 //
 // The GitHub OIDC provider is an account-wide singleton (one per issuer URL)
 // that other projects' roles already trust, so it is looked up, never created
-// or owned here — the same rule as the Route 53 zone. `docs/guides/deployment.md`
-// §10.2 has the one CLI command for an account that lacks it.
+// or owned here. `docs/guides/deployment.md` §10.2 has the one CLI command for
+// an account that lacks it.
 
 import * as aws from "@pulumi/aws";
 import * as pulumi from "@pulumi/pulumi";
@@ -39,7 +39,6 @@ const names = account.accountId.apply(
     stateBucket: config.require("stateBucket"),
     siteBucket: config.require("siteBucket"),
     domain: config.require("domain"),
-    zoneId: config.require("zoneId"),
   }),
 );
 

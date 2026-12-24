@@ -1859,8 +1859,8 @@ CloudFront at https://playground.benedictthekkel.com, infrastructure in Pulumi
   rebuilds.
 - **AWS access is OIDC, trusted on the exact `sub`:** the deploy role on the
   `production` *environment*, the read-only preview role on `refs/heads/develop`.
-  Route 53 writes are scoped to the `playground` names in one shared zone that the
-  stack only looks up; ACM/CloudFront deletes need the `project=model-playground`
+  Neither role has any Route 53 grant: DNS is on Cloudflare, by hand (#73,
+  deployment.md §10.3). ACM/CloudFront deletes need the `project=model-playground`
   tag. `infra/bootstrap/policies.test.ts` pins it. The GitHub OIDC provider is
   account-wide and looked up, never owned.
 - **Files are uploaded by `scripts/deploy-frontend.sh`, never as Pulumi
@@ -1900,7 +1900,7 @@ CloudFront at https://playground.benedictthekkel.com, infrastructure in Pulumi
   the URI). In the app, `useDocumentHead` keeps the head in step on client
   navigation and drops a served `noindex` on an indexable page. `vite preview`
   mirrors the edge (route→file, 404s) so the static E2E pass tests what ships.
-  The Search Console TXT record at the zone apex is **hand-made, not Pulumi** —
+  The Search Console TXT record at the zone apex (on Cloudflare) is **hand-made, not Pulumi** —
   deleting it un-verifies the property. See deployment.md §10.8c. The property is
   a **Domain** property, so its Pages report also lists the apex
   `benedictthekkel.com`, which this repo does not serve (it 301s to the

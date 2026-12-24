@@ -258,8 +258,9 @@ These mirror the "General Rules" and "Absolute Don'ts" in the Copilot instructio
     deploy. The deploy and smoke tests fail on either half.
   - **Trust is the exact OIDC `sub`** — deploy on the `production` environment,
     read-only preview on `refs/heads/develop` (so `preview` must not declare an
-    environment). Route 53 writes are limited to the `playground` names in a zone
-    the stack only looks up; ACM/CloudFront deletes need the
+    environment). Neither role has any Route 53 grant: DNS is on **Cloudflare,
+    by hand** (#73, deployment.md §10.3), and a replaced certificate waits at
+    `CertificateValidation` until its CNAME is added there. ACM/CloudFront deletes need the
     `project=model-playground` tag. The GitHub OIDC provider is account-wide and
     looked up, never owned.
   - **CI never cancels an in-progress run on `main`**: cancelling mid-upload
@@ -287,7 +288,7 @@ These mirror the "General Rules" and "Absolute Don'ts" in the Copilot instructio
   the URI). In the app, `useDocumentHead` keeps the head in step on client
   navigation and drops a served `noindex` on an indexable page. `vite preview`
   mirrors the edge (route→file, 404s) so the static E2E pass tests what ships.
-  The Search Console TXT record at the zone apex is **hand-made, not Pulumi** —
+  The Search Console TXT record at the zone apex (on Cloudflare) is **hand-made, not Pulumi** —
   deleting it un-verifies the property. See deployment.md §10.8c. The property is
   a **Domain** property, so its Pages report also lists the apex
   `benedictthekkel.com`, which this repo does not serve (it 301s to the

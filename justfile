@@ -128,7 +128,7 @@ infra-bootstrap:
 infra-preview:
     cd infra/site && pulumi preview --stack production --refresh --diff
 
-# Apply the site stack (bucket, CloudFront, certificate, DNS)
+# Apply the site stack (bucket, CloudFront, certificate; DNS is on Cloudflare, by hand)
 infra-up:
     cd infra/site && pulumi up --stack production
 

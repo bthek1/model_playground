@@ -26,8 +26,6 @@ import {
 const config = new pulumi.Config("site");
 /** e.g. playground.benedictthekkel.com — no underscores: ACM refuses them. */
 const domain = config.require("domain");
-/** The existing public zone. Looked up, never created, imported or deleted. */
-const zoneName = config.require("zoneName");
 /** Named rather than generated, so the bootstrap stack can scope IAM to it. */
 const siteBucket = config.require("bucketName");
 /**
@@ -146,9 +144,12 @@ const headers = new aws.cloudfront.ResponseHeadersPolicy("site", {
   },
 });
 
-// ── Certificate (us-east-1) and DNS ─────────────────────────────────────────
-
-const zone = aws.route53.getZoneOutput({ name: zoneName, privateZone: false });
+// ── Certificate (us-east-1) ─────────────────────────────────────────────────
+//
+// DNS is not in this stack (#73). The zone is on Cloudflare, where two records
+// are kept by hand: `site:domain` as a DNS-only CNAME to the distribution, and
+// the ACM validation CNAME exported below. Renewal reuses that validation
+// record, so it only needs touching if the certificate is ever replaced.
 
 // CloudFront reads viewer certificates only from us-east-1, whatever region
 // the rest of the stack is in.
@@ -159,22 +160,11 @@ const cert = new aws.acm.Certificate("site", {
   tags,
 });
 
-// One name, so exactly one validation record. Declared directly rather than
-// inside an `apply`, so `pulumi preview` can show it before it exists.
-const dvo = cert.domainValidationOptions[0];
-const validationRecord = new aws.route53.Record("cert-validation", {
-  zoneId: zone.zoneId,
-  name: dvo.resourceRecordName,
-  type: dvo.resourceRecordType,
-  records: [dvo.resourceRecordValue],
-  ttl: 300,
-  allowOverwrite: true,
-});
-
+// No `validationRecordFqdns`: without it the resource only waits for the
+// certificate to be ISSUED, which needs the Cloudflare record to exist.
 const validation = new aws.acm.CertificateValidation("site", {
   region: CERT_REGION,
   certificateArn: cert.arn,
-  validationRecordFqdns: [validationRecord.fqdn],
 });
 
 // ── Distribution ────────────────────────────────────────────────────────────
@@ -277,22 +267,13 @@ new aws.s3.BucketPolicy("site", {
     ),
 });
 
-for (const type of ["A", "AAAA"] as const) {
-  new aws.route53.Record(`alias-${type.toLowerCase()}`, {
-    zoneId: zone.zoneId,
-    name: domain,
-    type,
-    aliases: [
-      {
-        name: distribution.domainName,
-        zoneId: distribution.hostedZoneId,
-        evaluateTargetHealth: false,
-      },
-    ],
-  });
-}
-
 export const bucketName = bucket.bucket;
 export const distributionId = distribution.id;
 export const url = `https://${domain}`;
 export const cloudfrontDomain = distribution.domainName;
+/** What Cloudflare must hold for ACM to issue and renew. One name, one record. */
+export const certValidationRecord = cert.domainValidationOptions.apply(([o]) => ({
+  name: o.resourceRecordName,
+  type: o.resourceRecordType,
+  value: o.resourceRecordValue,
+}));
