@@ -1,191 +1,164 @@
 # Deployment, SEO and the static site
 
-The rules that fail silently when broken. The procedure is in [`docs/guides/deployment.md`](../guides/deployment.md).
+The rules that fail silently when broken. Procedures, settings and dashboards are in
+[`docs/guides/deployment.md`](../guides/deployment.md), cited below as "guide §n".
 
-- **Two compose files.** `docker-compose.yml` is development (bind mounts, dev
-  servers, throwaway credentials — never deploy it); `docker-compose.prod.yml` is
-  production (built images, secrets from `.env.prod` via `--env-file`, only Caddy publishes a
-  port). `frontend/Dockerfile.dev` is the dev server; `frontend/Dockerfile` builds
-  and serves with nginx.
-- **The deployment is single-origin over HTTPS, and both halves are requirements.**
-  `src/api/client.ts` ships an empty base URL so the app calls `/api` on its own
-  origin — the Vite proxy does that in dev and **nginx does it in production**;
-  without it the design inverts into cross-origin calls that fail on mixed
-  content, CORS and Local Network Access. And `navigator.gpu` only exists in a
-  secure context, so an HTTP deploy makes every model page report `unsupported` on
-  hardware that works.
-- **`X-Forwarded-Proto` is a chain** — Caddy → nginx → `SECURE_PROXY_SSL_HEADER`.
-  Break it and `/admin/` rejects every POST on CSRF, or `SECURE_SSL_REDIRECT`
-  loops. The prod compose sets `SECURE_SSL_REDIRECT=False` because Caddy already
-  redirects at the edge.
-- **Migrations are opt-in** (`RUN_MIGRATIONS=1`, on the `migrate` service only) —
-  replicas racing `migrate` is a real failure mode. **WhiteNoise** serves Django's
-  static files from inside the backend container, collected at build time, or
-  `/admin/` renders unstyled at `DEBUG=False`.
-- **nginx serves `.wasm` as `application/wasm`** (ONNX Runtime's streaming
-  compilation refuses anything else) and keeps `index.html` `no-cache` while
-  `/assets/` is `immutable`. Model weights never touch the server — any CSP must
-  not block the HF CDN.
-- **`npm run check:bundle`** budgets the entry chunk (with its static imports) and
-  every route chunk, and keeps `echarts` and Transformers.js out of the entry; it runs inside the frontend image build, so a leak fails the image.
-- CI (`.github/workflows/ci.yml`) runs lint, tests, the build, the bundle budget,
-  the mocked Playwright suite **against the shipped static build** (`e2e-static`)
-  and both image builds. It does **not** run the `@slow` specs (`just fe-e2e-slow`)
-  or the mocked suite against the dev server (`just fe-e2e`) — dropped for time, so
-  the `@api` and `@devserver` specs now run by hand only.
-  See [`docs/guides/deployment.md`](../guides/deployment.md).
-- **The static frontend is a second deployment** (#57, deployment.md §10):
-  `VITE_BACKEND=off`, S3 + CloudFront at `https://playground.benedictthekkel.com`,
-  Pulumi in `infra/`, deployed by CI on each push to `main` through **OIDC** (no
-  AWS keys anywhere). Rules that fail silently if broken:
-  - **Read the flag only via `src/lib/features.ts`**, and gate any new `/api`
-    caller on it. On CloudFront a stray `/api` call is rewritten to `index.html`
-    and answered **200**, so it does not fail — `staticBuild.test.tsx` and
-    `static-build.spec.ts` assert *no request on the wire*. Backend-UI specs are
-    tagged `@api` and specs that `load("/src/...")` are tagged `@devserver`,
-    both of which the `E2E_STATIC=1` pass (built bundle, `vite preview`,
-    port 5181, never a reused server) excludes.
-  - **The deployed bytes are the tested bytes**: `frontend` builds the `off`
-    artifact, `e2e-static` tests it, `deploy` uploads it and never rebuilds.
-  - **Uploads are `scripts/deploy-frontend.sh`, never Pulumi resources**: assets
-    first, explicit `application/wasm`, `index.html` last, **never `--delete`**
-    (superseded assets are tagged `stale` *once*; a lifecycle rule expires them
-    30 days on, so open tabs keep their chunks). Deep links are a CloudFront
-    Function, never a custom error response.
-  - **HTML is cached at the edge, never in the browser** (#68):
-    `max-age=0, s-maxage=300, must-revalidate`. Plain `no-cache` makes
-    CloudFront revalidate every HTML hit against the **Sydney** bucket (~1.1 s
-    from Europe); a browser `max-age` strands a returning tab on the previous
-    deploy. The deploy and smoke tests fail on either half.
-  - **Trust is the exact OIDC `sub`** — deploy on the `production` environment,
-    read-only preview on `refs/heads/develop` (so `preview` must not declare an
-    environment). Neither role has any Route 53 grant: DNS is on **Cloudflare,
-    by hand** (#73, deployment.md §10.3), and a replaced certificate waits at
-    `CertificateValidation` until its CNAME is added there. ACM/CloudFront deletes need the
-    `project=model-playground` tag. The GitHub OIDC provider is account-wide and
-    looked up, never owned.
-  - **CI never cancels an in-progress run on `main`**: cancelling mid-upload
-    half-deploys.
-  - **A new `/api` caller fails `conventions.test.ts` by name.** Every module
-    outside `src/api/` that imports from it is on `API_CALLERS` with the reason
-    the static build never reaches it; gate the new one on `BACKEND_ENABLED`,
-    then add it with its reason. None of this can be tested by deploying, so
-    the CD half of `ci.yml` is itself under test (`infra/workflow.test.ts`) and
-    the two scripts run against stub `aws`/`curl` — see deployment.md §10.9.
-- **Every indexable page has its own HTML file, and the edge serves it (#63–#65).**
-  `src/seo/` (pure, relative imports — `vite.config.ts` runs it in Node) builds
-  `SITE_PAGES` from the taxonomy, and `scripts/seoPages.ts` writes
-  `dist/<route>/index.html` (own title, description, canonical, absolute
-  `og:image`, JSON-LD, a static `<h1>` + links in `#root` that `createRoot`
-  replaces), `sitemap.xml` and `robots.txt`. `spa-rewrite.js` carries a **copy**
-  of the route list (`ROUTES`) — `src/seo/edgeRoutes.test.ts` fails by name when
-  they differ — and 301s `/` → `/home`, trailing slashes and upper case, with
-  an **absolute** `Location` (Search Console called a relative one a "Redirect
-  error"). A new task needs a `description` in the taxonomy and a `ROUTES`
-  line; a new non-indexable route needs an `APP_ROUTES` line and an
-  `APP_ONLY_PATHS` entry, or it **404s** at the edge — any other path gets
-  `/404.html`, uploaded with `status=404` metadata that the viewer-response
-  function `object-status.js` turns into a real 404 (keyed on the object, not
-  the URI). In the app, `useDocumentHead` keeps the head in step on client
-  navigation and drops a served `noindex` on an indexable page. `vite preview`
-  mirrors the edge (route→file, 404s) so the static E2E pass tests what ships.
-  The Search Console TXT record at the zone apex (on Cloudflare) is **hand-made, not Pulumi** —
-  deleting it un-verifies the property. See deployment.md §10.8c. The property is
-  a **Domain** property, so its Pages report also lists the apex
-  `benedictthekkel.com`, which this repo does not serve (it 301s to the
-  `github.io` blog). Before fixing a "Redirect error", `curl` the live URL and
-  check the crawl date against the deploy. "Discovered/Crawled – currently not
-  indexed" are Google's decisions, not bugs (§10.8d).
-- **Every task page carries its own words, in the app *and* the static HTML (#71).**
-  `src/seo/copy/<route>.ts` holds a `tagline` (the header's first sentence),
-  2–4 `about` paragraphs and the `aliases` people search with; `src/seo/titles.ts`
-  holds the search `<title>` (≤ 51 characters plus the suffix — "Speech to Text
-  with Whisper", not the Hub's "Automatic Speech Recognition"). The route
-  imports its own file and passes `copy={copy}` to `ModelPage` (a hand-built
-  header renders `copy.tagline` and `<AboutPage copy={copy} />`), and the build
-  writes the same strings into `dist/<route>/index.html`. **Both halves are
-  needed**: Google indexes the page *after* rendering it, and `createRoot`
-  replaces the static `#root`, so text only in the static HTML is never indexed
-  by Google; text only in the app is invisible to every crawler that runs no
-  JavaScript. Sibling links in the static body are **titles only** — with
-  descriptions, a page was mostly its neighbours' text and Google quoted the
-  Depth Estimation sentence as Mask Generation's snippet. `PAGE_COPY`
-  (`seo/copy/index.ts`) is build-only and `render.ts` takes copy as an argument,
-  because the entry imports `render.ts`; `conventions.test.ts` fails by name on a
-  route that skips its copy or an app module that imports the whole map, and
-  `seo/copy/copy.test.ts` checks lengths, uniqueness across pages and that every
-  alias is actually used. A new task needs a copy file and a title.
-- **The site names its author, keeps notes, and gives each page its own card (#72).**
-  `/about` says who builds the site, how models are chosen (the measured
-  feasibility bar) and how pages are checked; home's `WebApplication` JSON-LD
-  carries an `author` `Person` (`sameAs` the GitHub profile) and its
-  `SoftwareSourceCode`, and `/about` is an `AboutPage` whose `mainEntity` is the
-  same `Person` — all from `legal/site.ts` (`OPERATOR`, `AUTHOR_URL`,
-  `SOURCE_URL`). **Notes** (`src/notes/`) are short write-ups led by the exact
-  error string a developer searches for: metadata in `notes/meta.ts` (small —
-  `SITE_PAGES` reads it, so it is in the entry), each body plain-data blocks in
-  `notes/bodies/<slug>.ts` (inline `` `code` `` and `[label](/path)` only,
-  parsed once by `notes/inline.ts` for both the build's HTML and the app's
-  elements). The build writes the **whole article** into
-  `dist/notes/<slug>/index.html` with `TechArticle` JSON-LD; the app's
-  `notes_.$slug.tsx` loads the body through its loader (`import.meta.glob`, one
-  chunk per note, so `notes/bodies/index.ts` is **build-only** — a static import
-  of it in app code makes the glob's dynamic imports no-ops) and each page's HTML
-  preloads its body chunk *before* the route chunk, or the app mounts an empty
-  article over the static one. Each note names `related` task pages, which link
-  back (`RelatedNotes` under "About this page", reading the path through
-  `useRouter({ warn: false })` so router-less route tests render nothing).
-  `notes.test.ts` holds every note to a 51-character title, a 70–150-character
-  description, 350+ words and links that resolve. A route with a parameter
-  (`/notes/$slug`) is one `ROUTES` line **per slug**, and `spa-rewrite.test.ts`
-  matches the router's `$param` shape against them. **Share cards**: `npm run og`
-  (`scripts/generate-og-cards.mjs`, Vite's module runner + the E2E Chromium)
-  renders `public/og/<path>.jpg` per page and `og-image.png`; `render.test.ts`
-  fails, naming the page, on a missing or a stale card — so a new page, or a
-  changed heading or description, needs `npm run og`. `SITE_DESCRIPTION` is
-  pinned equal in all three `index.html` description tags and the manifest.
-- **The static HTML is the first paint, so it decides LCP and CLS (#67).**
-  LCP is the largest text block painted, and `createRoot` replaces `#root`'s
-  static summary once the entry chunk has run — 1.8 s later on a throttled
-  phone. If the app then paints anything *larger*, that becomes LCP and LCP
-  waits for the JS. So `/home`'s intro is shared copy (`HOME_LEAD` /
-  `HOME_PRIVACY` in `src/seo/pages.ts`): the static page paints it as one
-  `text-base` paragraph, the route splits it into two smaller `text-sm` ones.
-  Lighthouse mobile went 79 → 99–100 on `/home`. Task pages still lose that
-  comparison (their headers are richer JSX than the taxonomy description), so
-  their LCP is JS-bound — #66's route splitting took it 4.05 → ~2.1 s. Layout shift has
-  three rules: `'Geist Fallback'` in `index.css` is Arial/Liberation Sans
-  reshaped to Geist (`size-adjust` **measured** from rendered widths, with a
-  separate bold face — a `local()` face is never synthesised bold); a loading
-  state has the **shape of its answer**; and anything tall that appears after
-  load sits behind a closed `<details>` (the GPU card's limits table pushed
-  `/home` down ~300 px on every machine *with* a GPU — invisible to a headless
-  audit, which has none). `e2e/specs/web-vitals.spec.ts` asserts both against
-  the built bundle by **geometry**, not paint timing, which headless Chromium
-  does not report reliably. Contrast is computed from the shipped tokens and
-  Tailwind's palette in `themeContrast.test.ts`, which also refuses the bare
-  `text-amber-600` / `text-emerald-600` / `text-primary-foreground/<80` that
-  measured under 4.5:1.
-- **A smoke/deploy script never pipes a body into `grep -q` (or `grep -m1`
-  without `|| true`).** Under `set -euo pipefail` the first is a race — grep
-  exits at the match, the writer takes SIGPIPE, and a body that *matched*
-  fails the check (it failed CI once) — and the second turns a missing header
-  into a silent exit instead of a named failure. Capture the body, then match
-  with `[[ == ]]`; `infra/smoke-frontend.test.ts` pins both.
-- **IndexNow runs last in the deploy job and never fails it (#69).**
-  `scripts/indexnow-submit.sh` diffs the live `seo-manifest.json` (a digest
-  per page of what a crawler reads, written by the build, deliberately not the
-  built HTML, whose chunk hashes change on most deploys) against the new one,
-  POSTs only changed, new and removed pages, and uploads the new manifest
-  **only on 200/202** — so `deploy-frontend.sh` must never upload it, or every
-  diff would be empty. The key file `frontend/public/<32 hex>.txt` is public
-  by design. Every problem is a warning annotation with exit 0; a network
-  failure fetching the old manifest skips rather than resubmitting all pages.
-  It also **dates the sitemap** (#72): the recorded manifest is
-  `{ path: { digest, modified } }`, an unchanged digest keeps its date, and the
-  built (undated) sitemap is re-uploaded with a `<lastmod>` per URL on every
-  run that reaches the diff. The build never dates it — the build date on every
-  page is a lastmod Google learns to ignore — and the script matches
-  `renderSitemap`'s one-line `<url><loc>…</loc></url>` shape, pinned by a test.
-- **The backend image keeps its venv at `/venv`, outside `/app`**, because the development compose
-  file bind-mounts over `/app`. The production proxy config is `frontend/docker/nginx.conf`.
+## Checklist: adding a page
+
+1. A `description` in the taxonomy entry.
+2. A copy file `src/seo/copy/<route>.ts` and a title in `src/seo/titles.ts`.
+3. A line in `ROUTES` in `infra/site/spa-rewrite.js`. A route with a parameter needs one line **per
+   value** (`/notes/<slug>`).
+4. A share card: `npm run og` (`just fe-og`). Run it again when a heading or description changes.
+
+A route that search engines should not index needs an `APP_ROUTES` line in `spa-rewrite.js` and an
+`APP_ONLY_PATHS` entry instead. A route in neither list **404s** at the edge.
+
+## Full stack
+
+- **Never deploy `docker-compose.yml`.** It is development: bind mounts, dev servers, throwaway
+  credentials. `docker-compose.prod.yml` is production, always with `--env-file .env.prod`, and only
+  Caddy publishes a port. `frontend/Dockerfile.dev` is the dev server, and `frontend/Dockerfile` builds
+  and serves with nginx (`frontend/docker/nginx.conf`).
+- **Serve the SPA and the API from one origin, over HTTPS.** `src/api/client.ts` has an empty base URL,
+  so nginx must forward `/api`. A second origin fails on mixed content, CORS and Local Network Access.
+  Over plain HTTP `navigator.gpu` does not exist, so every model page reports `unsupported` on hardware
+  that works.
+- **`X-Forwarded-Proto` is a chain:** Caddy → nginx → `SECURE_PROXY_SSL_HEADER`. Break it and `/admin/`
+  rejects every POST on CSRF, or `SECURE_SSL_REDIRECT` loops. The production compose file sets
+  `SECURE_SSL_REDIRECT=False` because Caddy already redirects.
+- **Only the `migrate` service sets `RUN_MIGRATIONS=1`.** Replicas would race each other.
+- **WhiteNoise serves Django's static files,** collected at build time. Without it `/admin/` renders
+  unstyled at `DEBUG=False`.
+- **The backend image keeps its venv at `/venv`, outside `/app`,** because the development compose file
+  bind-mounts over `/app`.
+- **Serve `.wasm` as `application/wasm`.** ONNX Runtime's streaming compilation refuses anything else.
+- **Keep `index.html` `no-cache` and `/assets/` `immutable` in nginx.**
+- **A CSP must not block the Hugging Face CDN.** Model weights never touch the server.
+
+## CI and the bundle
+
+- **`npm run check:bundle` budgets the entry chunk (with its static imports) and every route chunk.** It
+  keeps `echarts` and Transformers.js out of the entry. It runs inside the frontend image build, so a
+  leak fails the image.
+- **CI does not run the `@slow` specs or the mocked suite against the dev server.** So `@api` and
+  `@devserver` specs run only by hand (`just fe-e2e`). Guide §9.
+- **CI never cancels an in-progress run on `main`.** Cancelling mid-upload half-deploys.
+- **The deployed bytes are the tested bytes.** `frontend` builds the `off` artifact, `e2e-static` tests
+  it, and `deploy` uploads it. Never rebuild in `deploy`.
+
+## The static site (#57)
+
+`VITE_BACKEND=off`, on S3 and CloudFront, with Pulumi in `infra/`. CI deploys it on each push to `main`
+through OIDC, with no AWS keys anywhere.
+
+- **Read the flag only through `src/lib/features.ts`, and gate every new `/api` caller on it.** At the
+  edge a stray `/api` call gets the app's HTML and not JSON. So `staticBuild.test.tsx` and
+  `static-build.spec.ts` assert *no request on the wire*, not "no sign-in button".
+- **A new `/api` caller fails `conventions.test.ts` by name.** Gate it on `BACKEND_ENABLED`, then add it
+  to `API_CALLERS` with the reason that the static build never reaches it.
+- **Tag backend-UI specs `@api`, and specs that `load("/src/...")` `@devserver`.** The `E2E_STATIC=1`
+  pass (built bundle, `vite preview`, port 5181, never a reused server) excludes both.
+- **Upload with `scripts/deploy-frontend.sh`, never as Pulumi resources.** Assets go first and
+  `index.html` last. **Never `--delete`:** an open tab still needs its old chunks. Stale assets are
+  tagged `stale` *once* and expire 30 days on. Guide §10.6.
+- **Deep links are a CloudFront Function, never a custom error response.** That would also turn a future
+  `/api` origin's 404s into the app shell.
+- **HTML is cached at the edge and never in the browser (#68):**
+  `max-age=0, s-maxage=300, must-revalidate`. Plain `no-cache` makes CloudFront revalidate every hit
+  against Sydney (~1.1 s from Europe). A browser `max-age` strands a returning tab on the old deploy.
+- **Trust is the exact OIDC `sub`.** `deploy` uses the `production` environment. `preview` is trusted on
+  `refs/heads/develop`, so it must not declare an `environment:`. Never widen either. Guide §10.5.
+- **No stack touches DNS.** It is on **Cloudflare, by hand** (#73). A replaced certificate waits at
+  `CertificateValidation` until its CNAME is added there. Guide §10.3.
+- **ACM and CloudFront updates and deletes need the `project=model-playground` tag.**
+- **The GitHub OIDC provider is account-wide.** Look it up. Never own it in a stack.
+
+## Scripts
+
+- **Never pipe a body into `grep -q`, or into `grep -m1` without `|| true`.** Under
+  `set -euo pipefail`, `grep -q` exits at the match, the writer takes SIGPIPE, and a body that *matched*
+  fails the check. This failed CI once. `grep -m1` turns a missing header into a silent exit. Capture the
+  body, then match with `[[ == ]]`. `infra/smoke-frontend.test.ts` pins both.
+- **IndexNow runs last in the deploy job and never fails it (#69).** Every problem is a warning with
+  exit 0.
+- **`deploy-frontend.sh` must never upload `seo-manifest.json`.** `scripts/indexnow-submit.sh` diffs the
+  live copy against the new one, so an early upload would make every diff empty.
+- **The build never dates the sitemap.** A build date on every page is a lastmod that Google learns to
+  ignore. The IndexNow script adds `<lastmod>` from its diff (#72). It matches `renderSitemap`'s
+  one-line `<url><loc>…</loc></url>` shape, pinned by a test.
+
+## Per-page HTML and the edge (#63–#65)
+
+- **Every indexable page has its own HTML file.** `src/seo/` builds `SITE_PAGES` from the taxonomy.
+  `scripts/seoPages.ts` writes `dist/<route>/index.html`, `sitemap.xml` and `robots.txt`.
+- **Keep `src/seo/` pure, with relative imports.** `vite.config.ts` runs it in Node.
+- **`ROUTES` in `spa-rewrite.js` is a copy of the route list,** because the edge has no module system.
+  `src/seo/edgeRoutes.test.ts` fails by name when they differ.
+- **A redirect needs an absolute `Location`.** Search Console reports a relative one as a "Redirect
+  error". `/` goes to `/home`, and trailing slashes and upper case go to the canonical form, all as 301s.
+- **A real 404 comes from the object.** `404.html` is uploaded with `status=404` metadata, and
+  `object-status.js` turns that into the status. It is keyed on the object, not the URI.
+- **`useDocumentHead` keeps the head in step on client navigation,** and drops a served `noindex` on an
+  indexable page.
+- **`vite preview` mirrors the edge** (route to file, 404s), so the static E2E pass tests what ships.
+- **Do not delete the Search Console TXT record at the zone apex.** It is hand-made on Cloudflare, and
+  deleting it un-verifies the property.
+- **Before you fix a "Redirect error", `curl` the live URL and compare the crawl date with the deploy.**
+  The property also covers the apex `benedictthekkel.com`, which this repo does not serve. Guide §10.8d.
+
+## Page copy (#71)
+
+- **Every task page carries its own words, in the app *and* in the static HTML.** Google indexes the page
+  after rendering, when `createRoot` has replaced the static `#root`. Other crawlers run no JavaScript.
+  Text in only one half is invisible to one of them.
+- `src/seo/copy/<route>.ts` holds a `tagline`, 2–4 `about` paragraphs and `aliases`. The route passes
+  `copy={copy}` to `ModelPage`. A hand-built header renders `copy.tagline` and
+  `<AboutPage copy={copy} />`.
+- **Titles use search vocabulary, ≤ 51 characters plus the suffix:** "Speech to Text with Whisper", not
+  "Automatic Speech Recognition".
+- **Sibling links in the static body are titles only.** With descriptions, Google quoted the Depth
+  Estimation sentence as Mask Generation's snippet.
+- **`PAGE_COPY` (`seo/copy/index.ts`) is build-only.** The entry imports `render.ts`, so `render.ts` takes
+  copy as an argument. `conventions.test.ts` names a route that skips its copy, or an app module that
+  imports the whole map.
+- `seo/copy/copy.test.ts` checks lengths, uniqueness across pages, and that every alias is used.
+
+## Author, notes and share cards (#72)
+
+- **`legal/site.ts` is the one source for the author** (`OPERATOR`, `AUTHOR_URL`, `SOURCE_URL`). Home's
+  `WebApplication` JSON-LD and `/about`'s `AboutPage` name the same `Person`.
+- **Notes (`src/notes/`) lead with the exact error string a developer searches for.** Metadata is in
+  `notes/meta.ts`, which is in the entry chunk, so keep it small. Bodies are plain-data blocks in
+  `notes/bodies/<slug>.ts`, with inline `` `code` `` and `[label](/path)` only (`notes/inline.ts`).
+- **`notes/bodies/index.ts` is build-only.** The app loads one chunk per note through `import.meta.glob`,
+  and a static import of the index would undo that.
+- **Each note's HTML preloads its body chunk *before* the route chunk.** Otherwise the app mounts an empty
+  article over the static one.
+- **`RelatedNotes` reads the path through `useRouter({ warn: false })`,** so route tests without a router
+  render nothing.
+- `notes.test.ts` requires a title of ≤ 51 characters, a description of 70–150, 350+ words and links that
+  resolve.
+- **Share cards are committed, not built.** `npm run og` renders `public/og/<path>.jpg` and
+  `og-image.png` with the E2E Chromium. `render.test.ts` names the page on a missing or stale card.
+- **`SITE_DESCRIPTION` is pinned equal** in all three `index.html` description tags and the manifest.
+
+## First paint: LCP, CLS and contrast (#67)
+
+LCP (largest contentful paint) is the largest text block painted. CLS is cumulative layout shift.
+
+- **The app must not paint a larger text block than the static HTML did.** `createRoot` replaces the static
+  summary 1.8 s later on a throttled phone, and a larger block makes LCP wait for the JavaScript.
+- **`/home`'s intro is shared copy** (`HOME_LEAD` and `HOME_PRIVACY` in `src/seo/pages.ts`): one
+  `text-base` paragraph in the static page, two smaller `text-sm` ones in the route. Lighthouse mobile
+  went 79 → 99–100.
+- Task pages still have a JavaScript-bound LCP. Route splitting (#66) took it from 4.05 s to ~2.1 s.
+- **`'Geist Fallback'` in `index.css` has a *measured* `size-adjust` and a separate bold face.** A
+  `local()` face is never synthesised bold.
+- **A loading state has the shape of its answer.**
+- **Put anything tall that appears after load behind a closed `<details>`.** The GPU card's limits table
+  pushed `/home` down ~300 px on every machine *with* a GPU, which a headless audit does not have.
+- `e2e/specs/web-vitals.spec.ts` asserts **geometry**, because headless Chromium does not report paint
+  timing reliably.
+- **`themeContrast.test.ts` computes contrast from the shipped tokens.** It refuses bare
+  `text-amber-600`, `text-emerald-600` and `text-primary-foreground/<80`, which measured under 4.5:1.

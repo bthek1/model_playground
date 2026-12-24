@@ -1,22 +1,19 @@
 # Legal compliance
 
-What the public site owes its visitors and the publishers of the models it
-offers, and how the code keeps each claim true. Plan:
-[issue #62](https://github.com/bthek1/model_playground/issues/62).
+What the public site owes its visitors and the publishers of its models, and how the code keeps each claim
+true. Plan: [issue #62](https://github.com/bthek1/model_playground/issues/62).
 
-**Not legal advice.** This is a reading of the obligations for a free,
-non-commercial, personal project run from Australia, not a lawyer's review. If
-the site turns commercial (ads, payments, a company behind it) or the backend
-with user accounts goes public, the analysis changes. See [§6](#6-out-of-scope).
+**Not legal advice.** This is a reading of the obligations for a free, non-commercial, personal project run
+from Australia, not a lawyer's review. If the site turns commercial (ads, payments, a company behind it) or
+the backend with user accounts goes public, the analysis changes. See [§6](#6-out-of-scope).
 
 ---
 
 ## 1. What applies, and why so little does
 
-The architecture does most of the work. Inference is local, so nothing a visitor
-types, opens, records or films leaves the tab. The static build has no
-accounts. Analytics stores nothing on the device (#60). What remains is mostly
-**disclosure and attribution**, not consent machinery.
+Inference is local, so nothing a visitor types, opens, records or films leaves the tab. The static build has
+no accounts. Analytics stores nothing on the device (#60). What remains is mostly **disclosure and
+attribution**.
 
 | Area | What applies | How the site meets it |
 |---|---|---|
@@ -33,8 +30,8 @@ accounts. Analytics stores nothing on the device (#60). What remains is mostly
 
 ## 2. The rule: a legal claim on screen is asserted by a test
 
-Every list on a legal page is rendered from data the code itself uses. Each
-list has a test that fails when the code moves and the list does not.
+Every list on a legal page is rendered from data the code itself uses. A test fails when the code moves and
+the list does not.
 
 | Claim | Rendered from | Kept true by |
 |---|---|---|
@@ -46,32 +43,24 @@ list has a test that fails when the code moves and the list does not.
 | "Packages' notices ship" | `scripts/third-party-notices.mjs` | `check:bundle` requires the file and the worker-only packages in it. `legal.spec.ts` fetches it from the built site. |
 | "This build sends no analytics" | `ANALYTICS_ENABLED` | `legal.test.tsx` renders `/privacy` under each flag combination. |
 
-The pages gate on the **same build flags** as the behaviour they describe. A
-build without `VITE_POSTHOG_KEY` never mentions PostHog, and one without a
-backend never mentions accounts. A sentence describing a request the build does
-not make is as untrue as the reverse.
+The pages gate on the **same build flags** as the behaviour. A build without `VITE_POSTHOG_KEY` never
+mentions PostHog, and one without a backend never mentions accounts.
 
 ## 3. Model licences
 
-`MODEL_LICENCES` is keyed by **Hub repo**, not by catalogue entry. A licence
-belongs to the repo. Pairs (`/pose`, `/text-ranking`, `/robotics`) download two
-repos. A model offered on two pages (CLIP, OWLv2, Depth Anything) would
-otherwise state its licence twice. `entryRepos()` says which repos an entry
-fetches, and `entryLicences()` orders them strictest first.
+`MODEL_LICENCES` is keyed by **Hub repo**, not by catalogue entry. Pairs (`/pose`, `/text-ranking`,
+`/robotics`) download two repos, and CLIP, OWLv2 and Depth Anything each appear on two pages.
+`entryRepos()` says which repos an entry fetches. `entryLicences()` orders them strictest first.
 
-- **A mirror's licence is its upstream's.** Most `Xenova/*` and
-  `onnx-community/*` cards declare nothing, and converting weights does not
-  change their terms. `from` names the card that does declare one.
-- **`hub` is that card's `license:` field, verbatim.** `just fe-e2e-models`
-  re-reads it and fails on drift, `null` included, because a card that starts
-  declaring a licence invalidates a `via` sentence.
-- **Four terms**: `permissive`, `non-commercial`, `custom`, `unstated`. Anything
-  but permissive needs a `note` the user can act on. The picker badges the row
-  before it is chosen and states the full line once it is.
+- **A mirror's licence is its upstream's.** Most `Xenova/*` and `onnx-community/*` cards declare nothing, and
+  converting weights does not change their terms. `from` names the card that declares one.
+- **`hub` is that card's `license:` field, verbatim.** `just fe-e2e-models` re-reads it and fails on drift,
+  `null` included, because a card that starts declaring a licence invalidates a `via` sentence.
+- **Four terms**: `permissive`, `non-commercial`, `custom`, `unstated`. Anything but permissive needs a
+  `note` the user can act on. The picker badges the row before it is chosen and states the full line after.
 
-The audit (2026-10-07) found these restricted entries. All are kept, beside a
-permissive default, because the site is non-commercial and the user is told
-before anything loads:
+The audit (2026-10-07) found these restricted entries. All are kept, because the site is non-commercial and
+the user is told before anything loads:
 
 | Repo | Terms | Why |
 |---|---|---|
@@ -83,49 +72,37 @@ before anything loads:
 | `onnx-community/dinov3-…` | custom | Meta's DINOv3 licence |
 | `Xenova/mobilebert-uncased-mnli`, `Xenova/distilbert-base-uncased-mnli` | unstated | `typeform` states no licence |
 
-Two catalogues open on a restricted entry: `/segmentation` defaults to
-SegFormer-b0. The "default must be permissive" rule is pinned for
-`/background-removal` only. Extending it everywhere would mean reordering
-`/segmentation`, which is a product decision rather than a compliance fix for a
-non-commercial site.
+`/segmentation` defaults to a restricted entry (SegFormer-b0). The "default must be permissive" rule is
+pinned for `/background-removal` only. Extending it means reordering `/segmentation`, which is a product
+decision, not a compliance fix for a non-commercial site.
 
 ## 4. Third-party notices
 
-`scripts/third-party-notices.mjs` is a Vite plugin. It records the packages
-behind every module Rolldown actually **rendered** into an output chunk (not
-`package.json`, which lists what tree-shaking removes). It writes
-`dist/THIRD-PARTY-NOTICES.txt` with each package's licence and its `LICENSE` /
-`NOTICE` files.
+`scripts/third-party-notices.mjs` is a Vite plugin. It records the packages behind every module that Rolldown
+**rendered** into an output chunk, not `package.json`, which lists what tree-shaking removes. It writes
+`dist/THIRD-PARTY-NOTICES.txt` with each package's licence and its `LICENSE` / `NOTICE` files.
 
-- **Workers are separate builds**, and they hold most of the third-party code
-  (Transformers.js, ONNX Runtime). So the plugin is registered twice: in
-  `plugins` (writes) and in `worker.plugins` (records into a shared set). Vite
-  bundles each worker during the main build, before the main build's
-  `generateBundle`. `check:bundle` fails if `onnxruntime-web` is missing from
-  the file, which is how a broken worker hook would show up.
-- **The build fails on a licence off `ALLOWED`** (permissive licences only),
-  naming the package. Add to the allowlist deliberately, never to make a build
-  pass.
+- **Register it twice**: in `plugins` (writes) and in `worker.plugins` (records into a shared set). Workers
+  are separate builds and hold most of the third-party code (Transformers.js, ONNX Runtime). `check:bundle`
+  fails if `onnxruntime-web` is missing from the file, which is how a broken worker hook shows up.
+- **The build fails on a licence off `ALLOWED`** (permissive only), naming the package. Add to the list
+  deliberately, never to make a build pass.
 
 ## 5. Facts to keep current
 
-- **`CONTACT_EMAIL`** (`src/legal/site.ts`) is published on every legal page and
-  must be a working inbox before the site deploys.
+- **`CONTACT_EMAIL`** (`src/legal/site.ts`) is on every legal page and must be a working inbox before the
+  site deploys.
 - **`LAST_UPDATED`** changes with any edit a visitor would want to know about.
-- **A new host the browser fetches from** (a CDN, a dataset mirror, a font) is
-  a new row in `recipients.ts`. Nothing detects this for you.
-- **A new dataset** goes in `src/legal/datasets.ts`, unless its own catalogue
-  already carries a licence line (tabular and forecast samples do).
+- **A new host the browser fetches from** (a CDN, a dataset mirror, a font) is a new row in
+  `recipients.ts`. Nothing detects this for you.
+- **A new dataset** goes in `src/legal/datasets.ts`, unless its own catalogue carries a licence line (tabular
+  and forecast samples do).
 
 ## 6. Out of scope
 
-- **The full stack with accounts.** `/privacy` gains an accounts section when
-  `BACKEND_ENABLED`. A public deployment of the backend still needs its own plan:
-  account deletion and export (GDPR Arts. 15–17), retention, a breach procedure
-  and a DPA with the host.
-- **Monetisation**, which would bring consumer law, an Impressum and consent for
-  ad tech.
-- **Datasets with no stated licence** (Cora, PROTEINS, the Transformers.js
-  sample media). They are recorded as found, not removed: they are standard
-  research benchmarks, used here for teaching. Replacing them is a decision for
-  a commercial turn, not a defect today.
+- **The full stack with accounts.** `/privacy` gains an accounts section when `BACKEND_ENABLED`. A public
+  backend still needs its own plan: account deletion and export (GDPR Arts. 15–17), retention, a breach
+  procedure and a DPA with the host.
+- **Monetisation**, which would bring consumer law, an Impressum and consent for ad tech.
+- **Datasets with no stated licence** (Cora, PROTEINS, the Transformers.js sample media). They are recorded
+  as found and kept, as standard research benchmarks used for teaching. Revisit if the site turns commercial.

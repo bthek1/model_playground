@@ -91,8 +91,8 @@ These break with a green unit suite, or with a page that looks correct.
   500 MB. A size gate does not rescue a page whose only model is heavy.
 - **A `@slow` spec asserts a known answer on a known input.** Unit tests mock the runtime, so
   they cannot catch a broken model.
-- **Gate every new `/api` caller on `src/lib/features.ts`.** The static site answers a stray
-  `/api` call with a 200 and `index.html`.
+- **Gate every new `/api` caller on `src/lib/features.ts`.** The static site has no
+  API, so a stray `/api` call gets its HTML 404 page.
 - **A dynamic `import()` splits nothing if any other module imports the target statically.**
 - **WebGPU needs a secure context.** Plain HTTP reports `unsupported` on working hardware.
 - **Never send user data to analytics.** Record what the app did, not what it was given.

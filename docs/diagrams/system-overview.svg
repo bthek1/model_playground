@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 330" width="860" height="330" role="img" aria-labelledby="t" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+<title id="t">System overview</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#64748b"/></marker></defs>
+<rect width="860" height="330" rx="10" fill="#ffffff"/>
+<rect x="20" y="20" width="400" height="200" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+<text x="220.0" y="42" text-anchor="middle" font-size="14" fill="#1f2937" font-weight="600">frontend/  React SPA</text>
+<rect x="40" y="60" width="360" height="60" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="220.0" y="86.0" text-anchor="middle" font-size="14" fill="#1f2937" font-weight="600">Pages, hooks, TanStack Query</text>
+<text x="220.0" y="104.0" text-anchor="middle" font-size="12" fill="#4b5563">main thread</text>
+<rect x="40" y="140" width="360" height="60" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="220.0" y="166.0" text-anchor="middle" font-size="14" fill="#1f2937" font-weight="600">Web Workers</text>
+<text x="220.0" y="184.0" text-anchor="middle" font-size="12" fill="#4b5563">WGSL kernels, or Transformers.js / ONNX Runtime</text>
+<polyline points="220,120 220,138" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="600" y="60" width="240" height="60" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+<text x="720.0" y="86.0" text-anchor="middle" font-size="14" fill="#1f2937" font-weight="600">backend/  Django REST</text>
+<text x="720.0" y="104.0" text-anchor="middle" font-size="12" fill="#4b5563">model registry, no inference</text>
+<rect x="600" y="160" width="240" height="50" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+<text x="720.0" y="190.0" text-anchor="middle" font-size="14" fill="#1f2937" font-weight="600">PostgreSQL</text>
+<polyline points="720,120 720,158" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#a)"/>
+<polyline points="400,90 598,90" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="499.0" y="82.0" text-anchor="middle" font-size="12" fill="#4b5563">HTTP/JSON  /api/</text>
+<rect x="40" y="260" width="360" height="50" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+<text x="220.0" y="290.0" text-anchor="middle" font-size="14" fill="#1f2937" font-weight="600">User&#x27;s GPU or CPU</text>
+<polyline points="220,200 220,258" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#a)" marker-start="url(#a)"/>
+<rect x="600" y="260" width="240" height="50" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+<text x="720.0" y="290.0" text-anchor="middle" font-size="14" fill="#1f2937" font-weight="600">Model host / CDN</text>
+<polyline points="600,285 500,285 500,170 402,170" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="538" y="277" text-anchor="middle" font-size="12" fill="#4b5563">weights</text>
+</svg>
