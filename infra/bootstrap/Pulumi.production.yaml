@@ -6,4 +6,4 @@ config:
   bootstrap:stateBucket: model-playground-pulumi-state-762233760445
   bootstrap:siteBucket: model-playground-site-762233760445
   bootstrap:domain: playground.benedictthekkel.com
-encryptionsalt: v1:N9fw+8LWqLA=:v1:ZWdGq4ysQYFBVMpu:hOoD3ZQJJPR2TpXUWU7JexLf8S4yfg==
+encryptionsalt: v1:tbZy3MsSmoI=:v1:ncQCYGAJwM5UEoCh:ppZcmRXW75F3RWFA/UCnC3DkTxPjIg==
